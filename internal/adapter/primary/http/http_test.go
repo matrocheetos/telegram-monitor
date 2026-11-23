@@ -197,8 +197,8 @@ type mockInterestUseCase struct {
 	countErr  error
 }
 
-func (m *mockInterestUseCase) AddInterest(ctx context.Context, userID int64, rawTerm string, maxPrice *float64) (*domain.UserInterest, error) {
-	interest, err := domain.NewUserInterest(userID, rawTerm, maxPrice)
+func (m *mockInterestUseCase) AddInterest(ctx context.Context, userID int64, rawTerm, excludedTerms string, maxPrice *float64) (*domain.UserInterest, error) {
+	interest, err := domain.NewUserInterestWithExclusions(userID, rawTerm, excludedTerms, maxPrice)
 	if err != nil {
 		return nil, err
 	}
@@ -807,15 +807,27 @@ func TestInterestsCRUD(t *testing.T) {
 		t.Fatalf("expected 1 interest, got %d", len(list))
 	}
 
-	// 2. Add interest
+	// 2. Add interest with excludedTerms
 	addReq := newJSONRequest(ctx, http.MethodPost, "/api/v1/interests", map[string]any{
-		"term":     "ps5 pro",
-		"maxPrice": 6500.0,
+		"term":          "ps5 pro",
+		"excludedTerms": "capa, controle",
+		"maxPrice":      6500.0,
 	}, userCookie, csrfToken)
 	addRec := httptest.NewRecorder()
 	fix.server.ServeHTTP(addRec, addReq)
 	if addRec.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", addRec.Code, addRec.Body.String())
+	}
+
+	var created adapterHTTP.InterestItem
+	if err := json.Unmarshal(addRec.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode created interest: %v", err)
+	}
+	if created.RawTerm != "ps5 pro" {
+		t.Errorf("expected clean rawTerm ps5 pro, got %q", created.RawTerm)
+	}
+	if len(created.NegativeTokens) != 2 || created.NegativeTokens[0] != "capa" || created.NegativeTokens[1] != "controle" {
+		t.Errorf("expected negativeTokens [capa controle], got %v", created.NegativeTokens)
 	}
 
 	// 3. Add interest with empty term -> 400
@@ -998,6 +1010,9 @@ func TestDashboard_NtfyTopicPrefix(t *testing.T) {
 		t.Fatalf("unmarshal dashboard: %v", err)
 	}
 
+	if resp.NtfyBaseURL != "https://ntfy.sh" {
+		t.Errorf("expected ntfyBaseUrl https://ntfy.sh, got %s", resp.NtfyBaseURL)
+	}
 	if resp.UserNormalizedTopic != "test-promo-user-mateus" {
 		t.Errorf("expected test-promo-user-mateus, got %s", resp.UserNormalizedTopic)
 	}
@@ -1281,6 +1296,27 @@ func TestCSRFRotationAndLogoutInvalidation(t *testing.T) {
 		}
 		if loginBody.CSRFToken != csrfCookie.Value {
 			t.Fatalf("expected login body csrfToken %q to match cookie %q", loginBody.CSRFToken, csrfCookie.Value)
+		}
+
+		// Old CSRF token header against rotated cookie must fail, rotated token must succeed immediately on POST /api/v1/interests
+		staleReq := newJSONRequest(ctx, http.MethodPost, "/api/v1/interests", map[string]any{
+			"term": "switch 2",
+		}, sessCookie, csrfCookie.Value)
+		staleReq.Header.Set("X-CSRF-Token", oldCSRF)
+		staleRec := httptest.NewRecorder()
+		fix.server.ServeHTTP(staleRec, staleReq)
+		if staleRec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 when reusing pre-login CSRF token, got %d", staleRec.Code)
+		}
+
+		freshReq := newJSONRequest(ctx, http.MethodPost, "/api/v1/interests", map[string]any{
+			"term":          "switch 2",
+			"excludedTerms": "capa",
+		}, sessCookie, csrfCookie.Value)
+		freshRec := httptest.NewRecorder()
+		fix.server.ServeHTTP(freshRec, freshReq)
+		if freshRec.Code != http.StatusCreated {
+			t.Fatalf("expected 201 with rotated CSRF token immediately after login, got %d: %s", freshRec.Code, freshRec.Body.String())
 		}
 
 		logoutReq := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/logout", nil, sessCookie, csrfCookie.Value)

@@ -204,12 +204,14 @@ type InterestItem struct {
 }
 
 type CreateInterestRequest struct {
-	Term     string   `json:"term"`
-	MaxPrice *float64 `json:"maxPrice"`
+	Term          string   `json:"term"`
+	ExcludedTerms string   `json:"excludedTerms,omitempty"`
+	MaxPrice      *float64 `json:"maxPrice"`
 }
 
 type DashboardResponse struct {
 	ActiveChannelsCount int            `json:"activeChannelsCount"`
+	NtfyBaseURL         string         `json:"ntfyBaseUrl"`
 	UserTopic           string         `json:"userTopic"`
 	UserNormalizedTopic string         `json:"userNormalizedTopic"`
 	UserPublicURL       string         `json:"userPublicUrl"`

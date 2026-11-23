@@ -21,15 +21,21 @@ func TestInterestService_AddInterest(t *testing.T) {
 		svc := service.NewInterestService(interestRepo, rebuilder)
 
 		maxPrice := 1500.0
-		interest, err := svc.AddInterest(ctx, 1, "Monitor 144Hz -curvo", &maxPrice)
+		interest, err := svc.AddInterest(ctx, 1, "Monitor 144Hz -curvo", "usado, white label", &maxPrice)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		if interest.UserID != 1 {
 			t.Errorf("expected userID 1, got %d", interest.UserID)
 		}
+		if interest.RawTerm != "Monitor 144Hz" {
+			t.Errorf("expected clean RawTerm Monitor 144Hz, got %q", interest.RawTerm)
+		}
 		if len(interest.PositiveTokens) == 0 {
 			t.Errorf("expected positive tokens")
+		}
+		if len(interest.NegativeTokens) != 4 {
+			t.Errorf("expected 4 negative tokens, got %v", interest.NegativeTokens)
 		}
 
 		rebuilder.mu.Lock()
@@ -45,7 +51,7 @@ func TestInterestService_AddInterest(t *testing.T) {
 		interestRepo := &mockInterestRepo{}
 		svc := service.NewInterestService(interestRepo, nil)
 
-		_, err := svc.AddInterest(ctx, 1, "   ", nil)
+		_, err := svc.AddInterest(ctx, 1, "   ", "", nil)
 		if !errors.Is(err, domain.ErrEmptyInterestTerm) {
 			t.Errorf("expected ErrEmptyInterestTerm, got %v", err)
 		}
@@ -57,7 +63,7 @@ func TestInterestService_AddInterest(t *testing.T) {
 		svc := service.NewInterestService(interestRepo, nil)
 
 		negPrice := -50.0
-		_, err := svc.AddInterest(ctx, 1, "SSD NVMe", &negPrice)
+		_, err := svc.AddInterest(ctx, 1, "SSD NVMe", "", &negPrice)
 		if !errors.Is(err, domain.ErrInvalidPrice) {
 			t.Errorf("expected ErrInvalidPrice, got %v", err)
 		}
@@ -68,7 +74,7 @@ func TestInterestService_AddInterest(t *testing.T) {
 		interestRepo := &mockInterestRepo{}
 		svc := service.NewInterestService(interestRepo, nil)
 
-		_, err := svc.AddInterest(ctx, 0, "SSD NVMe", nil)
+		_, err := svc.AddInterest(ctx, 0, "SSD NVMe", "", nil)
 		if !errors.Is(err, domain.ErrUnauthorized) {
 			t.Errorf("expected ErrUnauthorized, got %v", err)
 		}

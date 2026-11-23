@@ -419,8 +419,8 @@ func TestMonitorService_ProductMatch(t *testing.T) {
 	if gotNotif.Username != "mateus" || gotNotif.OfferURL != "https://loja.com/rtx" {
 		t.Errorf("unexpected notif %+v", gotNotif)
 	}
-	if gotNotif.MatchedTerm != "RTX 4060 -ti" {
-		t.Errorf("expected MatchedTerm 'RTX 4060 -ti', got %q", gotNotif.MatchedTerm)
+	if gotNotif.MatchedTerm != "RTX 4060" {
+		t.Errorf("expected MatchedTerm 'RTX 4060', got %q", gotNotif.MatchedTerm)
 	}
 
 	matchRepo.mu.Lock()

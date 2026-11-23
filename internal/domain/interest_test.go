@@ -22,8 +22,8 @@ func TestNewUserInterest(t *testing.T) {
 		if interest.UserID != 1 {
 			t.Errorf("expected UserID=1, got %d", interest.UserID)
 		}
-		if interest.RawTerm != "switch 2 -capa -película" {
-			t.Errorf("expected RawTerm preserved, got %s", interest.RawTerm)
+		if interest.RawTerm != "switch 2" {
+			t.Errorf("expected clean RawTerm %q, got %q", "switch 2", interest.RawTerm)
 		}
 		if len(interest.PositiveTokens) != 2 {
 			t.Fatalf("expected 2 positive tokens, got %v", interest.PositiveTokens)
@@ -168,5 +168,95 @@ func TestNewUserInterest(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestNewUserInterestWithExclusions(t *testing.T) {
+	t.Parallel()
+
+	maxPrice := 2800.0
+
+	tests := []struct {
+		name          string
+		rawTerm       string
+		excludedTerms string
+		maxPrice      *float64
+		wantRawTerm   string
+		wantPos       []string
+		wantNeg       []string
+		wantErr       error
+	}{
+		{
+			name:          "comma separated exclusions produce clean rawTerm",
+			rawTerm:       "Nintendo Switch 2",
+			excludedTerms: "capa, película, case",
+			maxPrice:      &maxPrice,
+			wantRawTerm:   "Nintendo Switch 2",
+			wantPos:       []string{"nintendo", "switch", "2"},
+			wantNeg:       []string{"capa", "pelicula", "case"},
+		},
+		{
+			name:          "semicolon and space separated exclusions with hyphen prefix",
+			rawTerm:       "rtx 4060",
+			excludedTerms: "-ti; -usada   notebook",
+			wantRawTerm:   "rtx 4060",
+			wantPos:       []string{"rtx", "4060"},
+			wantNeg:       []string{"ti", "usada", "notebook"},
+		},
+		{
+			name:          "merges and deduplicates exclusions from rawTerm and excludedTerms",
+			rawTerm:       "switch 2 -capa -pelicula",
+			excludedTerms: "capa, case, película",
+			wantRawTerm:   "switch 2",
+			wantPos:       []string{"switch", "2"},
+			wantNeg:       []string{"capa", "pelicula", "case"},
+		},
+		{
+			name:          "rejects exclusions only without positive tokens",
+			rawTerm:       "-capa",
+			excludedTerms: "pelicula, case",
+			wantErr:       domain.ErrEmptyInterestTerm,
+		},
+		{
+			name:          "rejects stopword only term even with exclusions",
+			rawTerm:       "para",
+			excludedTerms: "capa",
+			wantErr:       domain.ErrEmptyInterestTerm,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := domain.NewUserInterestWithExclusions(1, tt.rawTerm, tt.excludedTerms, tt.maxPrice)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err = %v, want %v", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected err: %v", err)
+			}
+			if got.RawTerm != tt.wantRawTerm {
+				t.Errorf("RawTerm = %q, want %q", got.RawTerm, tt.wantRawTerm)
+			}
+			if len(got.PositiveTokens) != len(tt.wantPos) {
+				t.Fatalf("PositiveTokens = %v, want %v", got.PositiveTokens, tt.wantPos)
+			}
+			for i, tok := range tt.wantPos {
+				if got.PositiveTokens[i] != tok {
+					t.Errorf("PositiveTokens[%d] = %q, want %q", i, got.PositiveTokens[i], tok)
+				}
+			}
+			if len(got.NegativeTokens) != len(tt.wantNeg) {
+				t.Fatalf("NegativeTokens = %v, want %v", got.NegativeTokens, tt.wantNeg)
+			}
+			for i, tok := range tt.wantNeg {
+				if got.NegativeTokens[i] != tok {
+					t.Errorf("NegativeTokens[%d] = %q, want %q", i, got.NegativeTokens[i], tok)
+				}
+			}
+		})
+	}
 }
 

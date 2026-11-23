@@ -25,8 +25,8 @@ func NewInterestService(
 	}
 }
 
-func (s *InterestService) AddInterest(ctx context.Context, userID int64, rawTerm string, maxPrice *float64) (*domain.UserInterest, error) {
-	interest, err := domain.NewUserInterest(userID, rawTerm, maxPrice)
+func (s *InterestService) AddInterest(ctx context.Context, userID int64, rawTerm, excludedTerms string, maxPrice *float64) (*domain.UserInterest, error) {
+	interest, err := domain.NewUserInterestWithExclusions(userID, rawTerm, excludedTerms, maxPrice)
 	if err != nil {
 		return nil, err
 	}

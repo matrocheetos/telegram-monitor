@@ -3,6 +3,7 @@ package domain
 import (
 	"strings"
 	"time"
+	"unicode"
 )
 
 var portugueseStopWords = map[string]struct{}{
@@ -26,6 +27,10 @@ type UserInterest struct {
 }
 
 func NewUserInterest(userID int64, rawTerm string, maxPrice *float64) (*UserInterest, error) {
+	return NewUserInterestWithExclusions(userID, rawTerm, "", maxPrice)
+}
+
+func NewUserInterestWithExclusions(userID int64, rawTerm string, excludedTerms string, maxPrice *float64) (*UserInterest, error) {
 	if userID <= 0 {
 		return nil, ErrUnauthorized
 	}
@@ -42,24 +47,31 @@ func NewUserInterest(userID int64, rawTerm string, maxPrice *float64) (*UserInte
 	posSet := make(map[string]struct{}, len(words))
 	negSet := make(map[string]struct{}, len(words))
 
+	cleanPositiveParts := make([]string, 0, len(words))
 	positiveTokens := make([]string, 0, len(words))
 	negativeTokens := make([]string, 0, len(words))
 
+	appendNegative := func(input string) {
+		stripped := strings.TrimLeft(input, "-")
+		if stripped == "" {
+			return
+		}
+		for _, tok := range Tokenize(stripped) {
+			if _, exists := negSet[tok]; !exists {
+				negSet[tok] = struct{}{}
+				negativeTokens = append(negativeTokens, tok)
+			}
+		}
+	}
+
 	for _, word := range words {
 		if strings.HasPrefix(word, "-") {
-			stripped := strings.TrimPrefix(word, "-")
-			tokens := Tokenize(stripped)
-			for _, tok := range tokens {
-				if _, exists := negSet[tok]; !exists {
-					negSet[tok] = struct{}{}
-					negativeTokens = append(negativeTokens, tok)
-				}
-			}
+			appendNegative(word)
 			continue
 		}
 
-		tokens := Tokenize(word)
-		for _, tok := range tokens {
+		cleanPositiveParts = append(cleanPositiveParts, word)
+		for _, tok := range Tokenize(word) {
 			if _, isStopWord := portugueseStopWords[tok]; isStopWord {
 				continue
 			}
@@ -70,13 +82,22 @@ func NewUserInterest(userID int64, rawTerm string, maxPrice *float64) (*UserInte
 		}
 	}
 
+	if cleanExcl := strings.TrimSpace(excludedTerms); cleanExcl != "" {
+		parts := strings.FieldsFunc(cleanExcl, func(r rune) bool {
+			return unicode.IsSpace(r) || r == ',' || r == ';'
+		})
+		for _, part := range parts {
+			appendNegative(part)
+		}
+	}
+
 	if len(positiveTokens) == 0 {
 		return nil, ErrEmptyInterestTerm
 	}
 
 	return &UserInterest{
 		UserID:         userID,
-		RawTerm:        cleanRaw,
+		RawTerm:        strings.Join(cleanPositiveParts, " "),
 		PositiveTokens: positiveTokens,
 		NegativeTokens: negativeTokens,
 		MaxPrice:       maxPrice,

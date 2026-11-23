@@ -3,6 +3,7 @@ package http
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/matrocheetos/telegram-monitor/internal/domain"
 )
@@ -66,6 +67,7 @@ func (s *Server) handleDashboardGet(w http.ResponseWriter, r *http.Request) {
 
 	resp := DashboardResponse{
 		ActiveChannelsCount: activeCount,
+		NtfyBaseURL:         strings.TrimRight(s.ntfyURL, "/"),
 		UserTopic:           userTopic,
 		UserNormalizedTopic: normalizeTopic(userTopic, s.ntfyTopicSeparator),
 		UserPublicURL:       buildPublicURL(s.ntfyURL, userTopic, s.ntfyTopicSeparator),
@@ -131,7 +133,7 @@ func (s *Server) handleInterestsPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	interest, err := s.interestUseCase.AddInterest(r.Context(), user.ID, req.Term, req.MaxPrice)
+	interest, err := s.interestUseCase.AddInterest(r.Context(), user.ID, req.Term, req.ExcludedTerms, req.MaxPrice)
 	if err != nil {
 		writeDomainError(w, err)
 		return

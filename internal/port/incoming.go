@@ -39,7 +39,7 @@ type ChannelUseCase interface {
 }
 
 type InterestUseCase interface {
-	AddInterest(ctx context.Context, userID int64, rawTerm string, maxPrice *float64) (*domain.UserInterest, error)
+	AddInterest(ctx context.Context, userID int64, rawTerm, excludedTerms string, maxPrice *float64) (*domain.UserInterest, error)
 	ListUserInterests(ctx context.Context, userID int64) ([]*domain.UserInterest, error)
 	DeleteInterest(ctx context.Context, userID, interestID int64) error
 	CountActiveInterestsByUser(ctx context.Context) (map[int64]int, error)

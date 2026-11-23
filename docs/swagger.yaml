@@ -1,6 +1,6 @@
 basePath: /api/v1
 definitions:
-  github_com_matrocheetos_telegram-monitor_internal_domain.Role:
+  domain.Role:
     enum:
     - admin
     - user
@@ -8,20 +8,20 @@ definitions:
     x-enum-varnames:
     - RoleAdmin
     - RoleUser
-  internal_adapter_primary_http.AdminChannelsListResponse:
+  http.AdminChannelsListResponse:
     properties:
       channels:
         items:
-          $ref: '#/definitions/internal_adapter_primary_http.ChannelItem'
+          $ref: '#/definitions/http.ChannelItem'
         type: array
     type: object
-  internal_adapter_primary_http.AdminChannelsResponse:
+  http.AdminChannelsResponse:
     properties:
       adminProductTopic:
         type: string
       channels:
         items:
-          $ref: '#/definitions/internal_adapter_primary_http.ChannelItem'
+          $ref: '#/definitions/http.ChannelItem'
         type: array
       connected:
         type: boolean
@@ -36,7 +36,7 @@ definitions:
       totalChannelsCount:
         type: integer
     type: object
-  internal_adapter_primary_http.AdminUserItem:
+  http.AdminUserItem:
     properties:
       activeInterestsCount:
         type: integer
@@ -49,11 +49,11 @@ definitions:
       ntfyTopic:
         type: string
       role:
-        $ref: '#/definitions/github_com_matrocheetos_telegram-monitor_internal_domain.Role'
+        $ref: '#/definitions/domain.Role'
       username:
         type: string
     type: object
-  internal_adapter_primary_http.ChannelItem:
+  http.ChannelItem:
     properties:
       chatId:
         type: integer
@@ -68,14 +68,16 @@ definitions:
       username:
         type: string
     type: object
-  internal_adapter_primary_http.CreateInterestRequest:
+  http.CreateInterestRequest:
     properties:
+      excludedTerms:
+        type: string
       maxPrice:
         type: number
       term:
         type: string
     type: object
-  internal_adapter_primary_http.CreateUserRequest:
+  http.CreateUserRequest:
     properties:
       password:
         type: string
@@ -84,7 +86,7 @@ definitions:
       username:
         type: string
     type: object
-  internal_adapter_primary_http.DashboardResponse:
+  http.DashboardResponse:
     properties:
       activeChannelsCount:
         type: integer
@@ -94,8 +96,10 @@ definitions:
         type: string
       interests:
         items:
-          $ref: '#/definitions/internal_adapter_primary_http.InterestItem'
+          $ref: '#/definitions/http.InterestItem'
         type: array
+      ntfyBaseUrl:
+        type: string
       userNormalizedTopic:
         type: string
       userPublicUrl:
@@ -103,25 +107,25 @@ definitions:
       userTopic:
         type: string
     type: object
-  internal_adapter_primary_http.ErrorDetail:
+  http.ErrorDetail:
     properties:
       code:
         type: string
       message:
         type: string
     type: object
-  internal_adapter_primary_http.ErrorEnvelope:
+  http.ErrorEnvelope:
     properties:
       error:
-        $ref: '#/definitions/internal_adapter_primary_http.ErrorDetail'
+        $ref: '#/definitions/http.ErrorDetail'
     type: object
-  internal_adapter_primary_http.HealthResponse:
+  http.HealthResponse:
     properties:
       status:
         example: ok
         type: string
     type: object
-  internal_adapter_primary_http.InterestItem:
+  http.InterestItem:
     properties:
       active:
         type: boolean
@@ -142,25 +146,25 @@ definitions:
       rawTerm:
         type: string
     type: object
-  internal_adapter_primary_http.LoginRequest:
+  http.LoginRequest:
     properties:
       password:
         type: string
       username:
         type: string
     type: object
-  internal_adapter_primary_http.LoginResponse:
+  http.LoginResponse:
     properties:
       authenticated:
         type: boolean
       csrfToken:
         type: string
       telegram:
-        $ref: '#/definitions/internal_adapter_primary_http.TelegramSessionPayload'
+        $ref: '#/definitions/http.TelegramSessionPayload'
       user:
-        $ref: '#/definitions/internal_adapter_primary_http.UserPayload'
+        $ref: '#/definitions/http.UserPayload'
     type: object
-  internal_adapter_primary_http.OfferCouponItem:
+  http.OfferCouponItem:
     properties:
       channelDisplay:
         type: string
@@ -177,7 +181,7 @@ definitions:
       storeUrl:
         type: string
     type: object
-  internal_adapter_primary_http.OfferProductItem:
+  http.OfferProductItem:
     properties:
       channelDisplay:
         type: string
@@ -196,27 +200,27 @@ definitions:
       offerUrl:
         type: string
     type: object
-  internal_adapter_primary_http.OffersResponse:
+  http.OffersResponse:
     properties:
       coupons:
         items:
-          $ref: '#/definitions/internal_adapter_primary_http.OfferCouponItem'
+          $ref: '#/definitions/http.OfferCouponItem'
         type: array
       couponsCount:
         type: integer
       products:
         items:
-          $ref: '#/definitions/internal_adapter_primary_http.OfferProductItem'
+          $ref: '#/definitions/http.OfferProductItem'
         type: array
       productsCount:
         type: integer
     type: object
-  internal_adapter_primary_http.ResetPasswordRequest:
+  http.ResetPasswordRequest:
     properties:
       password:
         type: string
     type: object
-  internal_adapter_primary_http.SessionResponse:
+  http.SessionResponse:
     properties:
       authenticated:
         type: boolean
@@ -225,11 +229,11 @@ definitions:
       needsInitialSetup:
         type: boolean
       telegram:
-        $ref: '#/definitions/internal_adapter_primary_http.TelegramSessionPayload'
+        $ref: '#/definitions/http.TelegramSessionPayload'
       user:
-        $ref: '#/definitions/internal_adapter_primary_http.UserPayload'
+        $ref: '#/definitions/http.UserPayload'
     type: object
-  internal_adapter_primary_http.SetupRequest:
+  http.SetupRequest:
     properties:
       password:
         type: string
@@ -238,13 +242,13 @@ definitions:
       username:
         type: string
     type: object
-  internal_adapter_primary_http.StatusResponse:
+  http.StatusResponse:
     properties:
       status:
         example: disconnected
         type: string
     type: object
-  internal_adapter_primary_http.TelegramSendCodeRequest:
+  http.TelegramSendCodeRequest:
     properties:
       apiHash:
         type: string
@@ -253,21 +257,21 @@ definitions:
       phone:
         type: string
     type: object
-  internal_adapter_primary_http.TelegramSendCodeResponse:
+  http.TelegramSendCodeResponse:
     properties:
       codeSent:
         type: boolean
       phoneCodeHash:
         type: string
     type: object
-  internal_adapter_primary_http.TelegramSessionPayload:
+  http.TelegramSessionPayload:
     properties:
       connected:
         type: boolean
       phoneMasked:
         type: string
     type: object
-  internal_adapter_primary_http.TelegramStatusResponse:
+  http.TelegramStatusResponse:
     properties:
       channelsCount:
         type: integer
@@ -276,14 +280,14 @@ definitions:
       phoneMasked:
         type: string
     type: object
-  internal_adapter_primary_http.TelegramVerifyRequest:
+  http.TelegramVerifyRequest:
     properties:
       password2FA:
         type: string
       phoneCode:
         type: string
     type: object
-  internal_adapter_primary_http.UpdateChannelItem:
+  http.UpdateChannelItem:
     properties:
       chatId:
         type: integer
@@ -292,27 +296,27 @@ definitions:
       monitorProducts:
         type: boolean
     type: object
-  internal_adapter_primary_http.UpdateChannelsRequest:
+  http.UpdateChannelsRequest:
     properties:
       channels:
         items:
-          $ref: '#/definitions/internal_adapter_primary_http.UpdateChannelItem'
+          $ref: '#/definitions/http.UpdateChannelItem'
         type: array
     type: object
-  internal_adapter_primary_http.UpdatedResponse:
+  http.UpdatedResponse:
     properties:
       updated:
         example: true
         type: boolean
     type: object
-  internal_adapter_primary_http.UserPayload:
+  http.UserPayload:
     properties:
       id:
         type: integer
       ntfyTopic:
         type: string
       role:
-        $ref: '#/definitions/github_com_matrocheetos_telegram-monitor_internal_domain.Role'
+        $ref: '#/definitions/domain.Role'
       username:
         type: string
     type: object
@@ -333,15 +337,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.AdminChannelsResponse'
+            $ref: '#/definitions/http.AdminChannelsResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       summary: List Telegram channels
@@ -358,26 +362,26 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.UpdateChannelsRequest'
+          $ref: '#/definitions/http.UpdateChannelsRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.UpdatedResponse'
+            $ref: '#/definitions/http.UpdatedResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -393,15 +397,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.AdminChannelsListResponse'
+            $ref: '#/definitions/http.AdminChannelsListResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -417,15 +421,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.TelegramStatusResponse'
+            $ref: '#/definitions/http.TelegramStatusResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       summary: Get Telegram connection status
@@ -440,15 +444,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.StatusResponse'
+            $ref: '#/definitions/http.StatusResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -467,26 +471,26 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.TelegramSendCodeRequest'
+          $ref: '#/definitions/http.TelegramSendCodeRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.TelegramSendCodeResponse'
+            $ref: '#/definitions/http.TelegramSendCodeResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -505,26 +509,26 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.TelegramVerifyRequest'
+          $ref: '#/definitions/http.TelegramVerifyRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.TelegramSessionPayload'
+            $ref: '#/definitions/http.TelegramSessionPayload'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -542,16 +546,16 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_adapter_primary_http.AdminUserItem'
+              $ref: '#/definitions/http.AdminUserItem'
             type: array
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       summary: List registered users
@@ -568,26 +572,26 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.CreateUserRequest'
+          $ref: '#/definitions/http.CreateUserRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.AdminUserItem'
+            $ref: '#/definitions/http.AdminUserItem'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -609,19 +613,55 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
       summary: Delete user account
+      tags:
+      - Admin Users
+  /admin/users/{id}/interests:
+    get:
+      description: Returns all monitored product search terms for the specified user
+        ID
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/http.InterestItem'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorEnvelope'
+      security:
+      - CookieAuth: []
+      summary: List user active interests
       tags:
       - Admin Users
   /admin/users/{id}/password:
@@ -640,7 +680,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.ResetPasswordRequest'
+          $ref: '#/definitions/http.ResetPasswordRequest'
       produces:
       - application/json
       responses:
@@ -649,15 +689,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -676,22 +716,22 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.LoginRequest'
+          $ref: '#/definitions/http.LoginRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.LoginResponse'
+            $ref: '#/definitions/http.LoginResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       summary: User Login
       tags:
       - Auth
@@ -719,11 +759,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.SessionResponse'
+            $ref: '#/definitions/http.SessionResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       summary: Get current session
       tags:
       - Auth
@@ -737,15 +777,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.DashboardResponse'
+            $ref: '#/definitions/http.DashboardResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       summary: Get dashboard summary
@@ -760,7 +800,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.HealthResponse'
+            $ref: '#/definitions/http.HealthResponse'
       summary: Healthcheck
       tags:
       - Health
@@ -775,16 +815,16 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/internal_adapter_primary_http.InterestItem'
+              $ref: '#/definitions/http.InterestItem'
             type: array
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       summary: List monitored interests
@@ -801,22 +841,22 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.CreateInterestRequest'
+          $ref: '#/definitions/http.CreateInterestRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.InterestItem'
+            $ref: '#/definitions/http.InterestItem'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -838,11 +878,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       - CSRFToken: []
@@ -878,19 +918,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.OffersResponse'
+            $ref: '#/definitions/http.OffersResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       security:
       - CookieAuth: []
       summary: List matched offers and extracted coupons
@@ -908,22 +948,22 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/internal_adapter_primary_http.SetupRequest'
+          $ref: '#/definitions/http.SetupRequest'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.SessionResponse'
+            $ref: '#/definitions/http.SessionResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+            $ref: '#/definitions/http.ErrorEnvelope'
       summary: Initial Admin Setup
       tags:
       - Auth
