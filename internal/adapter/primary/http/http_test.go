@@ -1713,14 +1713,13 @@ func TestInterests_UpdatePut(t *testing.T) {
 		fix.interestUC.interests[fix.regularUser.ID][0].LastAlertAt = &alertAt
 
 		userCookie := newSessionCookie(fix.regularToken)
-		csrfToken := "valid-csrf-token"
 
 		body := map[string]any{
 			"term":          "Nintendo Switch 2",
 			"excludedTerms": "capa, pelicula",
 			"maxPrice":      2800.0,
 		}
-		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, userCookie, csrfToken)
+		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, userCookie, "test-csrf")
 		rec := httptest.NewRecorder()
 		fix.server.ServeHTTP(rec, req)
 
@@ -1749,14 +1748,13 @@ func TestInterests_UpdatePut(t *testing.T) {
 	t.Run("clears maxPrice with null and excludedTerms with empty string", func(t *testing.T) {
 		fix := setupFixture(t, false, true)
 		userCookie := newSessionCookie(fix.regularToken)
-		csrfToken := "valid-csrf-token"
 
 		body := map[string]any{
 			"term":          "Switch OLED",
 			"excludedTerms": "",
 			"maxPrice":      nil,
 		}
-		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, userCookie, csrfToken)
+		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, userCookie, "test-csrf")
 		rec := httptest.NewRecorder()
 		fix.server.ServeHTTP(rec, req)
 
@@ -1779,10 +1777,9 @@ func TestInterests_UpdatePut(t *testing.T) {
 	t.Run("returns 404 for nonexistent or other user interest", func(t *testing.T) {
 		fix := setupFixture(t, false, true)
 		adminCookie := newSessionCookie(fix.adminToken)
-		csrfToken := "valid-csrf-token"
 
 		body := map[string]any{"term": "PS5"}
-		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, adminCookie, csrfToken)
+		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, adminCookie, "test-csrf")
 		rec := httptest.NewRecorder()
 		fix.server.ServeHTTP(rec, req)
 
@@ -1794,7 +1791,6 @@ func TestInterests_UpdatePut(t *testing.T) {
 	t.Run("returns 400 on invalid id, empty term, or invalid price", func(t *testing.T) {
 		fix := setupFixture(t, false, true)
 		userCookie := newSessionCookie(fix.regularToken)
-		csrfToken := "valid-csrf-token"
 
 		cases := []struct {
 			name string
@@ -1809,7 +1805,7 @@ func TestInterests_UpdatePut(t *testing.T) {
 
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				req := newJSONRequest(ctx, http.MethodPut, tc.path, tc.body, userCookie, csrfToken)
+				req := newJSONRequest(ctx, http.MethodPut, tc.path, tc.body, userCookie, "test-csrf")
 				rec := httptest.NewRecorder()
 				fix.server.ServeHTTP(rec, req)
 				if rec.Code != http.StatusBadRequest {
