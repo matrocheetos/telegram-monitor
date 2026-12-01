@@ -155,8 +155,8 @@ func TestClient_SendProductNotification_WithoutCoupon(t *testing.T) {
 	if receivedData.Title != "🎯 Oferta: nintendo switch oled" {
 		t.Errorf("expected title '🎯 Oferta: nintendo switch oled', got %q", receivedData.Title)
 	}
-	if receivedData.Priority != 4 {
-		t.Errorf("expected priority 4, got %d", receivedData.Priority)
+	if receivedData.Priority != 3 {
+		t.Errorf("expected priority 3, got %d", receivedData.Priority)
 	}
 	if receivedData.Click != "https://t.me/achadosmeli/4651" {
 		t.Errorf("expected Telegram click url, got %q", receivedData.Click)
@@ -218,6 +218,9 @@ func TestClient_SendProductNotification_WithCoupon(t *testing.T) {
 		t.Fatalf("SendProductNotification failed: %v", err)
 	}
 
+	if receivedData.Priority != 3 {
+		t.Errorf("expected priority 3, got %d", receivedData.Priority)
+	}
 	if receivedData.Click != "https://t.me/c/1483635032/99" {
 		t.Errorf("expected private Telegram click url, got %q", receivedData.Click)
 	}
@@ -292,8 +295,8 @@ func TestClient_SendCouponNotification(t *testing.T) {
 	if receivedData.Message != originalMsg {
 		t.Errorf("expected original message body %q, got %q", originalMsg, receivedData.Message)
 	}
-	if receivedData.Priority != 4 {
-		t.Errorf("expected priority 4, got %d", receivedData.Priority)
+	if receivedData.Priority != 3 {
+		t.Errorf("expected priority 3, got %d", receivedData.Priority)
 	}
 	if receivedData.Click != "https://t.me/achadosmeli/4651" {
 		t.Errorf("expected click url https://t.me/achadosmeli/4651, got %q", receivedData.Click)

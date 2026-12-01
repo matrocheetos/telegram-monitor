@@ -14,6 +14,8 @@ import (
 	"github.com/matrocheetos/telegram-monitor/internal/port"
 )
 
+const defaultNtfyPriority = 3
+
 var (
 	ErrEmptyNtfyURL      = errors.New("ntfy: base url is empty")
 	ErrNtfyRequestFailed = errors.New("ntfy: request failed")
@@ -164,7 +166,7 @@ func (c *Client) SendProductNotification(ctx context.Context, notif port.Product
 		Topic:    topic,
 		Title:    title,
 		Message:  bodyBuilder.String(),
-		Priority: 4,
+		Priority: defaultNtfyPriority,
 		Click:    c.resolveClickURL(notif.TelegramMessageURL, logicalTopic),
 		Actions:  actions,
 	}
@@ -203,7 +205,7 @@ func (c *Client) SendCouponNotification(ctx context.Context, notif port.CouponNo
 		Topic:    topic,
 		Title:    title,
 		Message:  notif.Text,
-		Priority: 4,
+		Priority: defaultNtfyPriority,
 		Click:    c.resolveClickURL(notif.TelegramMessageURL, logicalTopic),
 		Actions:  actions,
 	}
