@@ -194,13 +194,14 @@ type LoginResponse struct {
 }
 
 type InterestItem struct {
-	ID             int64     `json:"id"`
-	RawTerm        string    `json:"rawTerm"`
-	PositiveTokens []string  `json:"positiveTokens"`
-	NegativeTokens []string  `json:"negativeTokens"`
-	MaxPrice       *float64  `json:"maxPrice"`
-	Active         bool      `json:"active"`
-	CreatedAt      time.Time `json:"createdAt"`
+	ID             int64      `json:"id"`
+	RawTerm        string     `json:"rawTerm"`
+	PositiveTokens []string   `json:"positiveTokens"`
+	NegativeTokens []string   `json:"negativeTokens"`
+	MaxPrice       *float64   `json:"maxPrice"`
+	Active         bool       `json:"active"`
+	CreatedAt      time.Time  `json:"createdAt"`
+	LastAlertAt    *time.Time `json:"lastAlertAt"`
 }
 
 type CreateInterestRequest struct {

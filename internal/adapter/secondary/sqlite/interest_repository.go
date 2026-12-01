@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/matrocheetos/telegram-monitor/internal/domain"
@@ -30,6 +31,58 @@ type interestRow struct {
 	MaxPrice       *float64
 	Active         bool
 	CreatedAt      time.Time
+	LastAlertAt    any
+}
+
+func parseNullableTimestamp(raw any) (*time.Time, error) {
+	if raw == nil {
+		return nil, nil
+	}
+
+	switch v := raw.(type) {
+	case time.Time:
+		if v.IsZero() {
+			return nil, nil
+		}
+		utc := v.UTC()
+		return &utc, nil
+	case []byte:
+		return parseTimestampString(string(v))
+	case string:
+		return parseTimestampString(v)
+	case int64:
+		utc := time.Unix(v, 0).UTC()
+		return &utc, nil
+	default:
+		return nil, fmt.Errorf("unsupported timestamp type %T", raw)
+	}
+}
+
+func parseTimestampString(raw string) (*time.Time, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return nil, nil
+	}
+
+	layouts := []string{
+		time.RFC3339Nano,
+		time.RFC3339,
+		"2006-01-02 15:04:05.999999999-07:00",
+		"2006-01-02 15:04:05.999999999Z07:00",
+		"2006-01-02 15:04:05.999999999",
+		"2006-01-02 15:04:05-07:00",
+		"2006-01-02 15:04:05Z07:00",
+		"2006-01-02 15:04:05",
+	}
+
+	for _, layout := range layouts {
+		if parsed, err := time.Parse(layout, s); err == nil {
+			utc := parsed.UTC()
+			return &utc, nil
+		}
+	}
+
+	return nil, fmt.Errorf("parse timestamp %q", s)
 }
 
 func (r *interestRow) toDomain() (*domain.UserInterest, error) {
@@ -43,6 +96,11 @@ func (r *interestRow) toDomain() (*domain.UserInterest, error) {
 		return nil, fmt.Errorf("unmarshal negative tokens: %w", err)
 	}
 
+	lastAlertAt, err := parseNullableTimestamp(r.LastAlertAt)
+	if err != nil {
+		return nil, fmt.Errorf("parse last_alert_at: %w", err)
+	}
+
 	return &domain.UserInterest{
 		ID:             r.ID,
 		UserID:         r.UserID,
@@ -52,6 +110,7 @@ func (r *interestRow) toDomain() (*domain.UserInterest, error) {
 		MaxPrice:       r.MaxPrice,
 		Active:         r.Active,
 		CreatedAt:      r.CreatedAt,
+		LastAlertAt:    lastAlertAt,
 	}, nil
 }
 
@@ -95,10 +154,23 @@ func (r *InterestRepository) CreateInterest(ctx context.Context, interest *domai
 
 func (r *InterestRepository) ListInterestsByUserID(ctx context.Context, userID int64) ([]*domain.UserInterest, error) {
 	query := `
-		SELECT id, user_id, term, positive_tokens, negative_tokens, max_price, active, created_at
-		FROM user_interests
-		WHERE user_id = ?
-		ORDER BY id DESC
+		SELECT
+			ui.id,
+			ui.user_id,
+			ui.term,
+			ui.positive_tokens,
+			ui.negative_tokens,
+			ui.max_price,
+			ui.active,
+			ui.created_at,
+			(
+				SELECT MAX(mp.created_at)
+				FROM matched_products mp
+				WHERE mp.interest_id = ui.id AND mp.user_id = ui.user_id
+			) AS last_alert_at
+		FROM user_interests ui
+		WHERE ui.user_id = ?
+		ORDER BY ui.id DESC
 	`
 	rows, err := r.db.QueryContext(ctx, query, userID)
 	if err != nil {
@@ -118,6 +190,7 @@ func (r *InterestRepository) ListInterestsByUserID(ctx context.Context, userID i
 			&row.MaxPrice,
 			&row.Active,
 			&row.CreatedAt,
+			&row.LastAlertAt,
 		); err != nil {
 			return nil, fmt.Errorf("sqlite: scan interest row failed: %w", err)
 		}

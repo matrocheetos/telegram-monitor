@@ -8,18 +8,23 @@ import (
 	"github.com/matrocheetos/telegram-monitor/internal/domain"
 )
 
+func toInterestItem(item *domain.UserInterest) InterestItem {
+	return InterestItem{
+		ID:             item.ID,
+		RawTerm:        item.RawTerm,
+		PositiveTokens: item.PositiveTokens,
+		NegativeTokens: item.NegativeTokens,
+		MaxPrice:       item.MaxPrice,
+		Active:         item.Active,
+		CreatedAt:      item.CreatedAt,
+		LastAlertAt:    item.LastAlertAt,
+	}
+}
+
 func toInterestItems(interests []*domain.UserInterest) []InterestItem {
 	items := make([]InterestItem, 0, len(interests))
 	for _, item := range interests {
-		items = append(items, InterestItem{
-			ID:             item.ID,
-			RawTerm:        item.RawTerm,
-			PositiveTokens: item.PositiveTokens,
-			NegativeTokens: item.NegativeTokens,
-			MaxPrice:       item.MaxPrice,
-			Active:         item.Active,
-			CreatedAt:      item.CreatedAt,
-		})
+		items = append(items, toInterestItem(item))
 	}
 	return items
 }
@@ -139,15 +144,7 @@ func (s *Server) handleInterestsPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, InterestItem{
-		ID:             interest.ID,
-		RawTerm:        interest.RawTerm,
-		PositiveTokens: interest.PositiveTokens,
-		NegativeTokens: interest.NegativeTokens,
-		MaxPrice:       interest.MaxPrice,
-		Active:         interest.Active,
-		CreatedAt:      interest.CreatedAt,
-	})
+	writeJSON(w, http.StatusCreated, toInterestItem(interest))
 }
 
 // handleInterestDelete godoc

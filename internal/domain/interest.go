@@ -16,14 +16,15 @@ var portugueseStopWords = map[string]struct{}{
 }
 
 type UserInterest struct {
-	ID             int64     `json:"id" db:"id"`
-	UserID         int64     `json:"user_id" db:"user_id"`
-	RawTerm        string    `json:"raw_term" db:"raw_term"`
-	PositiveTokens []string  `json:"positive_tokens" db:"positive_tokens"`
-	NegativeTokens []string  `json:"negative_tokens" db:"negative_tokens"`
-	MaxPrice       *float64  `json:"max_price,omitempty" db:"max_price"`
-	Active         bool      `json:"active" db:"active"`
-	CreatedAt      time.Time `json:"created_at" db:"created_at"`
+	ID             int64      `json:"id" db:"id"`
+	UserID         int64      `json:"user_id" db:"user_id"`
+	RawTerm        string     `json:"raw_term" db:"raw_term"`
+	PositiveTokens []string   `json:"positive_tokens" db:"positive_tokens"`
+	NegativeTokens []string   `json:"negative_tokens" db:"negative_tokens"`
+	MaxPrice       *float64   `json:"max_price,omitempty" db:"max_price"`
+	Active         bool       `json:"active" db:"active"`
+	CreatedAt      time.Time  `json:"created_at" db:"created_at"`
+	LastAlertAt    *time.Time `json:"last_alert_at,omitempty" db:"last_alert_at"`
 }
 
 func NewUserInterest(userID int64, rawTerm string, maxPrice *float64) (*UserInterest, error) {

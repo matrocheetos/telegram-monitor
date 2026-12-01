@@ -1609,3 +1609,80 @@ func TestAdminUsersInterestsGet(t *testing.T) {
 		}
 	})
 }
+
+func TestInterests_LastAlertAtSerialization(t *testing.T) {
+	ctx := context.Background()
+	fix := setupFixture(t, false, true)
+
+	alertAt := time.Date(2026, 11, 20, 14, 15, 0, 0, time.UTC)
+	fix.interestUC.interests[fix.regularUser.ID] = []*domain.UserInterest{
+		{
+			ID:             1,
+			UserID:         fix.regularUser.ID,
+			RawTerm:        "switch oled",
+			PositiveTokens: []string{"switch", "oled"},
+			NegativeTokens: []string{},
+			Active:         true,
+			CreatedAt:      time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC),
+			LastAlertAt:    nil,
+		},
+		{
+			ID:             2,
+			UserID:         fix.regularUser.ID,
+			RawTerm:        "rtx 4060",
+			PositiveTokens: []string{"rtx", "4060"},
+			NegativeTokens: []string{},
+			Active:         true,
+			CreatedAt:      time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC),
+			LastAlertAt:    &alertAt,
+		},
+	}
+
+	userCookie := newSessionCookie(fix.regularToken)
+
+	t.Run("GET /api/v1/interests serializes explicit null and timestamp", func(t *testing.T) {
+		req := newJSONRequest(ctx, http.MethodGet, "/api/v1/interests", nil, userCookie, "")
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+		}
+
+		var rawItems []map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &rawItems); err != nil {
+			t.Fatalf("decode raw json: %v", err)
+		}
+		if len(rawItems) != 2 {
+			t.Fatalf("expected 2 items, got %d", len(rawItems))
+		}
+		if val, exists := rawItems[0]["lastAlertAt"]; !exists || val != nil {
+			t.Fatalf("expected explicit lastAlertAt: null, got exists=%v val=%v", exists, val)
+		}
+		if rawItems[1]["lastAlertAt"] != alertAt.Format(time.RFC3339) {
+			t.Fatalf("expected lastAlertAt %q, got %v", alertAt.Format(time.RFC3339), rawItems[1]["lastAlertAt"])
+		}
+	})
+
+	t.Run("GET /api/v1/dashboard includes lastAlertAt on interests", func(t *testing.T) {
+		req := newJSONRequest(ctx, http.MethodGet, "/api/v1/dashboard", nil, userCookie, "")
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+		}
+
+		var resp adapterHTTP.DashboardResponse
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("decode dashboard response: %v", err)
+		}
+		if len(resp.Interests) != 2 {
+			t.Fatalf("expected 2 interests, got %d", len(resp.Interests))
+		}
+		if resp.Interests[0].LastAlertAt != nil {
+			t.Fatalf("expected nil LastAlertAt, got %v", resp.Interests[0].LastAlertAt)
+		}
+		if resp.Interests[1].LastAlertAt == nil || !resp.Interests[1].LastAlertAt.Equal(alertAt) {
+			t.Fatalf("expected LastAlertAt %v, got %v", alertAt, resp.Interests[1].LastAlertAt)
+		}
+	})
+}

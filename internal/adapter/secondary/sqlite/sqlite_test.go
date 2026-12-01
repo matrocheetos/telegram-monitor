@@ -1231,3 +1231,81 @@ func TestInterestRepository_CountActiveInterestsByUser(t *testing.T) {
 	}
 }
 
+func TestInterestRepository_LastAlertAt(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := newTestDB(t)
+	userRepo := sqlite.NewUserRepository(db)
+	repo := sqlite.NewInterestRepository(db)
+
+	u1 := &domain.User{Username: "alert_u1", PasswordHash: "p1", Role: domain.RoleUser, NtfyTopic: "t1"}
+	u2 := &domain.User{Username: "alert_u2", PasswordHash: "p2", Role: domain.RoleUser, NtfyTopic: "t2"}
+	if err := userRepo.CreateUser(ctx, u1); err != nil {
+		t.Fatalf("CreateUser u1 failed: %v", err)
+	}
+	if err := userRepo.CreateUser(ctx, u2); err != nil {
+		t.Fatalf("CreateUser u2 failed: %v", err)
+	}
+
+	interestNoAlert := &domain.UserInterest{
+		UserID:         u1.ID,
+		RawTerm:        "ps5",
+		PositiveTokens: []string{"ps5"},
+		NegativeTokens: []string{},
+		Active:         true,
+	}
+	interestWithAlerts := &domain.UserInterest{
+		UserID:         u1.ID,
+		RawTerm:        "switch 2",
+		PositiveTokens: []string{"switch", "2"},
+		NegativeTokens: []string{},
+		Active:         true,
+	}
+	if err := repo.CreateInterest(ctx, interestNoAlert); err != nil {
+		t.Fatalf("CreateInterest interestNoAlert failed: %v", err)
+	}
+	if err := repo.CreateInterest(ctx, interestWithAlerts); err != nil {
+		t.Fatalf("CreateInterest interestWithAlerts failed: %v", err)
+	}
+
+	olderTime := time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)
+	latestTime := time.Date(2026, 11, 15, 18, 30, 0, 0, time.UTC)
+	otherUserLaterTime := time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
+
+	insertMatch := `INSERT INTO matched_products (user_id, interest_id, channel_id, extracted_price, message_text, created_at) VALUES (?, ?, ?, ?, ?, ?)`
+	if _, err := db.ExecContext(ctx, insertMatch, u1.ID, interestWithAlerts.ID, int64(-1001), 2500.0, "Switch 2 offer 1", olderTime); err != nil {
+		t.Fatalf("insert older match failed: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, insertMatch, u1.ID, interestWithAlerts.ID, int64(-1001), 2400.0, "Switch 2 offer 2", latestTime); err != nil {
+		t.Fatalf("insert latest match failed: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, insertMatch, u2.ID, interestWithAlerts.ID, int64(-1001), 2300.0, "Other user match", otherUserLaterTime); err != nil {
+		t.Fatalf("insert other user match failed: %v", err)
+	}
+
+	listed, err := repo.ListInterestsByUserID(ctx, u1.ID)
+	if err != nil {
+		t.Fatalf("ListInterestsByUserID failed: %v", err)
+	}
+	if len(listed) != 2 {
+		t.Fatalf("expected 2 interests, got %d", len(listed))
+	}
+
+	byID := make(map[int64]*domain.UserInterest, len(listed))
+	for _, it := range listed {
+		byID[it.ID] = it
+	}
+
+	if byID[interestNoAlert.ID].LastAlertAt != nil {
+		t.Fatalf("expected nil LastAlertAt for interest without matches, got %v", byID[interestNoAlert.ID].LastAlertAt)
+	}
+	gotAlert := byID[interestWithAlerts.ID].LastAlertAt
+	if gotAlert == nil {
+		t.Fatalf("expected non-nil LastAlertAt for interest with matches")
+	}
+	if !gotAlert.Equal(latestTime) {
+		t.Fatalf("expected LastAlertAt %v, got %v", latestTime, *gotAlert)
+	}
+}
+
+

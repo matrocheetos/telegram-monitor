@@ -34,19 +34,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.AdminChannelsResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.AdminChannelsResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -78,7 +78,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.UpdateChannelsRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.UpdateChannelsRequest"
                         }
                     }
                 ],
@@ -86,25 +86,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.UpdatedResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.UpdatedResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -132,19 +132,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.AdminChannelsListResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.AdminChannelsListResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -169,19 +169,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.TelegramStatusResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.TelegramStatusResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -209,19 +209,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.StatusResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.StatusResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -255,7 +255,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.TelegramSendCodeRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.TelegramSendCodeRequest"
                         }
                     }
                 ],
@@ -263,25 +263,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.TelegramSendCodeResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.TelegramSendCodeResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -315,7 +315,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.TelegramVerifyRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.TelegramVerifyRequest"
                         }
                     }
                 ],
@@ -323,25 +323,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.TelegramSessionPayload"
+                            "$ref": "#/definitions/internal_adapter_primary_http.TelegramSessionPayload"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -368,20 +368,20 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/http.AdminUserItem"
+                                "$ref": "#/definitions/internal_adapter_primary_http.AdminUserItem"
                             }
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -413,7 +413,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.CreateUserRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.CreateUserRequest"
                         }
                     }
                 ],
@@ -421,25 +421,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/http.AdminUserItem"
+                            "$ref": "#/definitions/internal_adapter_primary_http.AdminUserItem"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -476,19 +476,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -524,26 +524,26 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/http.InterestItem"
+                                "$ref": "#/definitions/internal_adapter_primary_http.InterestItem"
                             }
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -584,7 +584,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.ResetPasswordRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ResetPasswordRequest"
                         }
                     }
                 ],
@@ -595,19 +595,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -633,7 +633,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.LoginRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.LoginRequest"
                         }
                     }
                 ],
@@ -641,19 +641,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.LoginResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.LoginResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -698,13 +698,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.SessionResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.SessionResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -729,19 +729,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.DashboardResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.DashboardResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -761,7 +761,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.HealthResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.HealthResponse"
                         }
                     }
                 }
@@ -788,20 +788,20 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/http.InterestItem"
+                                "$ref": "#/definitions/internal_adapter_primary_http.InterestItem"
                             }
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -833,7 +833,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.CreateInterestRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.CreateInterestRequest"
                         }
                     }
                 ],
@@ -841,19 +841,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/http.InterestItem"
+                            "$ref": "#/definitions/internal_adapter_primary_http.InterestItem"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -890,13 +890,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -949,25 +949,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.OffersResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.OffersResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -993,7 +993,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.SetupRequest"
+                            "$ref": "#/definitions/internal_adapter_primary_http.SetupRequest"
                         }
                     }
                 ],
@@ -1001,19 +1001,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/http.SessionResponse"
+                            "$ref": "#/definitions/internal_adapter_primary_http.SessionResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     },
                     "403": {
                         "description": "Forbidden",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorEnvelope"
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
                         }
                     }
                 }
@@ -1021,7 +1021,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "domain.Role": {
+        "github_com_matrocheetos_telegram-monitor_internal_domain.Role": {
             "type": "string",
             "enum": [
                 "admin",
@@ -1032,18 +1032,18 @@ const docTemplate = `{
                 "RoleUser"
             ]
         },
-        "http.AdminChannelsListResponse": {
+        "internal_adapter_primary_http.AdminChannelsListResponse": {
             "type": "object",
             "properties": {
                 "channels": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.ChannelItem"
+                        "$ref": "#/definitions/internal_adapter_primary_http.ChannelItem"
                     }
                 }
             }
         },
-        "http.AdminChannelsResponse": {
+        "internal_adapter_primary_http.AdminChannelsResponse": {
             "type": "object",
             "properties": {
                 "adminProductTopic": {
@@ -1052,7 +1052,7 @@ const docTemplate = `{
                 "channels": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.ChannelItem"
+                        "$ref": "#/definitions/internal_adapter_primary_http.ChannelItem"
                     }
                 },
                 "connected": {
@@ -1075,7 +1075,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.AdminUserItem": {
+        "internal_adapter_primary_http.AdminUserItem": {
             "type": "object",
             "properties": {
                 "activeInterestsCount": {
@@ -1094,14 +1094,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "role": {
-                    "$ref": "#/definitions/domain.Role"
+                    "$ref": "#/definitions/github_com_matrocheetos_telegram-monitor_internal_domain.Role"
                 },
                 "username": {
                     "type": "string"
                 }
             }
         },
-        "http.ChannelItem": {
+        "internal_adapter_primary_http.ChannelItem": {
             "type": "object",
             "properties": {
                 "chatId": {
@@ -1124,7 +1124,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.CreateInterestRequest": {
+        "internal_adapter_primary_http.CreateInterestRequest": {
             "type": "object",
             "properties": {
                 "excludedTerms": {
@@ -1138,7 +1138,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.CreateUserRequest": {
+        "internal_adapter_primary_http.CreateUserRequest": {
             "type": "object",
             "properties": {
                 "password": {
@@ -1152,7 +1152,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.DashboardResponse": {
+        "internal_adapter_primary_http.DashboardResponse": {
             "type": "object",
             "properties": {
                 "activeChannelsCount": {
@@ -1167,7 +1167,7 @@ const docTemplate = `{
                 "interests": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.InterestItem"
+                        "$ref": "#/definitions/internal_adapter_primary_http.InterestItem"
                     }
                 },
                 "ntfyBaseUrl": {
@@ -1184,7 +1184,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ErrorDetail": {
+        "internal_adapter_primary_http.ErrorDetail": {
             "type": "object",
             "properties": {
                 "code": {
@@ -1195,15 +1195,15 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ErrorEnvelope": {
+        "internal_adapter_primary_http.ErrorEnvelope": {
             "type": "object",
             "properties": {
                 "error": {
-                    "$ref": "#/definitions/http.ErrorDetail"
+                    "$ref": "#/definitions/internal_adapter_primary_http.ErrorDetail"
                 }
             }
         },
-        "http.HealthResponse": {
+        "internal_adapter_primary_http.HealthResponse": {
             "type": "object",
             "properties": {
                 "status": {
@@ -1212,7 +1212,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.InterestItem": {
+        "internal_adapter_primary_http.InterestItem": {
             "type": "object",
             "properties": {
                 "active": {
@@ -1223,6 +1223,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "integer"
+                },
+                "lastAlertAt": {
+                    "type": "string"
                 },
                 "maxPrice": {
                     "type": "number"
@@ -1244,7 +1247,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.LoginRequest": {
+        "internal_adapter_primary_http.LoginRequest": {
             "type": "object",
             "properties": {
                 "password": {
@@ -1255,7 +1258,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.LoginResponse": {
+        "internal_adapter_primary_http.LoginResponse": {
             "type": "object",
             "properties": {
                 "authenticated": {
@@ -1265,14 +1268,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "telegram": {
-                    "$ref": "#/definitions/http.TelegramSessionPayload"
+                    "$ref": "#/definitions/internal_adapter_primary_http.TelegramSessionPayload"
                 },
                 "user": {
-                    "$ref": "#/definitions/http.UserPayload"
+                    "$ref": "#/definitions/internal_adapter_primary_http.UserPayload"
                 }
             }
         },
-        "http.OfferCouponItem": {
+        "internal_adapter_primary_http.OfferCouponItem": {
             "type": "object",
             "properties": {
                 "channelDisplay": {
@@ -1298,7 +1301,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.OfferProductItem": {
+        "internal_adapter_primary_http.OfferProductItem": {
             "type": "object",
             "properties": {
                 "channelDisplay": {
@@ -1327,13 +1330,13 @@ const docTemplate = `{
                 }
             }
         },
-        "http.OffersResponse": {
+        "internal_adapter_primary_http.OffersResponse": {
             "type": "object",
             "properties": {
                 "coupons": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.OfferCouponItem"
+                        "$ref": "#/definitions/internal_adapter_primary_http.OfferCouponItem"
                     }
                 },
                 "couponsCount": {
@@ -1342,7 +1345,7 @@ const docTemplate = `{
                 "products": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.OfferProductItem"
+                        "$ref": "#/definitions/internal_adapter_primary_http.OfferProductItem"
                     }
                 },
                 "productsCount": {
@@ -1350,7 +1353,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ResetPasswordRequest": {
+        "internal_adapter_primary_http.ResetPasswordRequest": {
             "type": "object",
             "properties": {
                 "password": {
@@ -1358,7 +1361,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.SessionResponse": {
+        "internal_adapter_primary_http.SessionResponse": {
             "type": "object",
             "properties": {
                 "authenticated": {
@@ -1371,14 +1374,14 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "telegram": {
-                    "$ref": "#/definitions/http.TelegramSessionPayload"
+                    "$ref": "#/definitions/internal_adapter_primary_http.TelegramSessionPayload"
                 },
                 "user": {
-                    "$ref": "#/definitions/http.UserPayload"
+                    "$ref": "#/definitions/internal_adapter_primary_http.UserPayload"
                 }
             }
         },
-        "http.SetupRequest": {
+        "internal_adapter_primary_http.SetupRequest": {
             "type": "object",
             "properties": {
                 "password": {
@@ -1392,7 +1395,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.StatusResponse": {
+        "internal_adapter_primary_http.StatusResponse": {
             "type": "object",
             "properties": {
                 "status": {
@@ -1401,7 +1404,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.TelegramSendCodeRequest": {
+        "internal_adapter_primary_http.TelegramSendCodeRequest": {
             "type": "object",
             "properties": {
                 "apiHash": {
@@ -1415,7 +1418,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.TelegramSendCodeResponse": {
+        "internal_adapter_primary_http.TelegramSendCodeResponse": {
             "type": "object",
             "properties": {
                 "codeSent": {
@@ -1426,7 +1429,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.TelegramSessionPayload": {
+        "internal_adapter_primary_http.TelegramSessionPayload": {
             "type": "object",
             "properties": {
                 "connected": {
@@ -1437,7 +1440,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.TelegramStatusResponse": {
+        "internal_adapter_primary_http.TelegramStatusResponse": {
             "type": "object",
             "properties": {
                 "channelsCount": {
@@ -1451,7 +1454,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.TelegramVerifyRequest": {
+        "internal_adapter_primary_http.TelegramVerifyRequest": {
             "type": "object",
             "properties": {
                 "password2FA": {
@@ -1462,7 +1465,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.UpdateChannelItem": {
+        "internal_adapter_primary_http.UpdateChannelItem": {
             "type": "object",
             "properties": {
                 "chatId": {
@@ -1476,18 +1479,18 @@ const docTemplate = `{
                 }
             }
         },
-        "http.UpdateChannelsRequest": {
+        "internal_adapter_primary_http.UpdateChannelsRequest": {
             "type": "object",
             "properties": {
                 "channels": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.UpdateChannelItem"
+                        "$ref": "#/definitions/internal_adapter_primary_http.UpdateChannelItem"
                     }
                 }
             }
         },
-        "http.UpdatedResponse": {
+        "internal_adapter_primary_http.UpdatedResponse": {
             "type": "object",
             "properties": {
                 "updated": {
@@ -1496,7 +1499,7 @@ const docTemplate = `{
                 }
             }
         },
-        "http.UserPayload": {
+        "internal_adapter_primary_http.UserPayload": {
             "type": "object",
             "properties": {
                 "id": {
@@ -1506,7 +1509,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "role": {
-                    "$ref": "#/definitions/domain.Role"
+                    "$ref": "#/definitions/github_com_matrocheetos_telegram-monitor_internal_domain.Role"
                 },
                 "username": {
                     "type": "string"
