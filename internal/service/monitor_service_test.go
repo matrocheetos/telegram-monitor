@@ -258,15 +258,32 @@ func (m *mockChannelRepo) UpdateChannelsFlagsBatch(ctx context.Context, updates 
 	return nil
 }
 
+type recordedMatch struct {
+	userID     int64
+	interestID *int64
+	text       string
+}
+
 type mockMatchRepo struct {
-	mu      sync.Mutex
-	matches []string
+	mu       sync.Mutex
+	matches  []string
+	recorded []recordedMatch
 }
 
 func (m *mockMatchRepo) RecordProductMatch(ctx context.Context, userID int64, interestID *int64, channelID int64, price *float64, text string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.matches = append(m.matches, text)
+	var idCopy *int64
+	if interestID != nil {
+		v := *interestID
+		idCopy = &v
+	}
+	m.recorded = append(m.recorded, recordedMatch{
+		userID:     userID,
+		interestID: idCopy,
+		text:       text,
+	})
 	return nil
 }
 
@@ -1580,6 +1597,219 @@ func TestMonitorService_NotificationEnrichment(t *testing.T) {
 		}
 		if got.TelegramMessageURL != "https://t.me/achadosmeli/5000" {
 			t.Errorf("expected TelegramMessageURL 'https://t.me/achadosmeli/5000', got %q", got.TelegramMessageURL)
+		}
+	})
+}
+
+func TestMonitorService_DeduplicatesOverlappingInterestsPerUser(t *testing.T) {
+	ctx := context.Background()
+
+	buildRepos := func() (*mockUserRepo, *mockChannelRepo, *mockInterestRepo) {
+		userRepo := &mockUserRepo{
+			users: []*domain.User{
+				{ID: 1, Username: "alice", NtfyTopic: "promo/user/alice"},
+				{ID: 2, Username: "bob", NtfyTopic: "promo/user/bob"},
+			},
+		}
+		channelRepo := newMockChannelRepo()
+		channelRepo.channels[-100555] = &domain.TelegramChannel{
+			ChatID:          -100555,
+			Username:        "ofertas",
+			Title:           "Ofertas",
+			MonitorProducts: true,
+		}
+
+		maxHigh := 3000.0
+		maxLow := 2000.0
+		interestRepo := &mockInterestRepo{
+			interests: []*domain.UserInterest{
+				{
+					ID:             10,
+					UserID:         1,
+					RawTerm:        "Switch 2",
+					PositiveTokens: []string{"switch", "2"},
+					Active:         true,
+				},
+				{
+					ID:             11,
+					UserID:         1,
+					RawTerm:        "Nintendo Switch 2",
+					PositiveTokens: []string{"nintendo", "switch", "2"},
+					MaxPrice:       &maxHigh,
+					Active:         true,
+				},
+				{
+					ID:             12,
+					UserID:         1,
+					RawTerm:        "switch 2",
+					PositiveTokens: []string{"switch", "2"},
+					Active:         true,
+				},
+				{
+					ID:             13,
+					UserID:         1,
+					RawTerm:        "Console Switch 2",
+					PositiveTokens: []string{"console", "switch", "2"},
+					MaxPrice:       &maxLow,
+					Active:         true,
+				},
+				{
+					ID:             14,
+					UserID:         1,
+					RawTerm:        "Nintendo Switch 2",
+					PositiveTokens: []string{"nintendo", "switch", "2"},
+					NegativeTokens: []string{"bundle"},
+					Active:         true,
+				},
+				{
+					ID:             20,
+					UserID:         2,
+					RawTerm:        "Nintendo Switch 2",
+					PositiveTokens: []string{"nintendo", "switch", "2"},
+					Active:         true,
+				},
+			},
+		}
+		return userRepo, channelRepo, interestRepo
+	}
+
+	msg := domain.IncomingTelegramMessage{
+		ChannelID:         -100555,
+		TelegramMessageID: 42,
+		Text:              "Console Nintendo Switch 2 Bundle por R$ 2.699,00 https://amzn.to/switch2",
+	}
+
+	t.Run("normal mode consolidates per user and preserves independent users", func(t *testing.T) {
+		userRepo, channelRepo, interestRepo := buildRepos()
+		matchRepo := &mockMatchRepo{}
+		gateway := &mockNotificationGateway{}
+
+		svc := service.NewMonitorService(
+			userRepo,
+			interestRepo,
+			channelRepo,
+			matchRepo,
+			&mockCouponRepo{},
+			gateway,
+			service.MonitorConfig{WorkerCount: 2, QueueSize: 32},
+		)
+		if err := svc.RebuildSnapshot(ctx); err != nil {
+			t.Fatalf("RebuildSnapshot failed: %v", err)
+		}
+
+		svc.Start(ctx)
+		if err := svc.ProcessIncomingTelegramMessage(ctx, msg); err != nil {
+			t.Fatalf("ProcessIncomingTelegramMessage failed: %v", err)
+		}
+		svc.Stop()
+
+		gateway.mu.Lock()
+		notifs := append([]port.ProductNotification(nil), gateway.productNotifs...)
+		gateway.mu.Unlock()
+
+		if len(notifs) != 2 {
+			t.Fatalf("expected 2 product notifications (1 alice + 1 bob), got %d: %+v", len(notifs), notifs)
+		}
+
+		byUser := make(map[string]port.ProductNotification, len(notifs))
+		for _, n := range notifs {
+			byUser[n.Username] = n
+		}
+
+		aliceNotif, ok := byUser["alice"]
+		if !ok {
+			t.Fatalf("missing notification for alice")
+		}
+		if aliceNotif.MatchedTerm != "Switch 2, Nintendo Switch 2" {
+			t.Fatalf("expected combined deduplicated MatchedTerm %q, got %q", "Switch 2, Nintendo Switch 2", aliceNotif.MatchedTerm)
+		}
+
+		bobNotif, ok := byUser["bob"]
+		if !ok {
+			t.Fatalf("missing notification for bob")
+		}
+		if bobNotif.MatchedTerm != "Nintendo Switch 2" {
+			t.Fatalf("expected bob MatchedTerm %q, got %q", "Nintendo Switch 2", bobNotif.MatchedTerm)
+		}
+
+		matchRepo.mu.Lock()
+		recorded := append([]recordedMatch(nil), matchRepo.recorded...)
+		matchRepo.mu.Unlock()
+
+		if len(recorded) != 2 {
+			t.Fatalf("expected 2 matched_products records (1 per user), got %d", len(recorded))
+		}
+		for _, rec := range recorded {
+			if rec.userID == 1 {
+				if rec.interestID == nil || *rec.interestID != 11 {
+					t.Fatalf("expected primary interest ID 11 (most specific) for alice, got %v", rec.interestID)
+				}
+			}
+			if rec.userID == 2 {
+				if rec.interestID == nil || *rec.interestID != 20 {
+					t.Fatalf("expected interest ID 20 for bob, got %v", rec.interestID)
+				}
+			}
+		}
+	})
+
+	t.Run("debug mode consolidates jobs per user while recording all matched interests", func(t *testing.T) {
+		userRepo, channelRepo, interestRepo := buildRepos()
+		matchRepo := &mockMatchRepo{}
+		gateway := &mockNotificationGateway{}
+		debugRepo := &mockDebugMessageRepo{}
+
+		svc := service.NewMonitorService(
+			userRepo,
+			interestRepo,
+			channelRepo,
+			matchRepo,
+			&mockCouponRepo{},
+			gateway,
+			service.MonitorConfig{WorkerCount: 2, QueueSize: 32},
+		)
+		svc.SetDebugRepository(debugRepo)
+		if err := svc.RebuildSnapshot(ctx); err != nil {
+			t.Fatalf("RebuildSnapshot failed: %v", err)
+		}
+
+		svc.Start(ctx)
+		if err := svc.ProcessIncomingTelegramMessage(ctx, msg); err != nil {
+			t.Fatalf("ProcessIncomingTelegramMessage failed: %v", err)
+		}
+		svc.Stop()
+
+		gateway.mu.Lock()
+		notifCount := len(gateway.productNotifs)
+		byUser := make(map[string]port.ProductNotification, notifCount)
+		for _, n := range gateway.productNotifs {
+			byUser[n.Username] = n
+		}
+		gateway.mu.Unlock()
+
+		if notifCount != 2 {
+			t.Fatalf("expected 2 notifications in debug mode, got %d", notifCount)
+		}
+		if byUser["alice"].MatchedTerm != "Switch 2, Nintendo Switch 2" {
+			t.Fatalf("expected combined MatchedTerm for alice in debug mode, got %q", byUser["alice"].MatchedTerm)
+		}
+
+		matchRepo.mu.Lock()
+		recCount := len(matchRepo.recorded)
+		matchRepo.mu.Unlock()
+		if recCount != 2 {
+			t.Fatalf("expected 2 matched_products records in debug mode, got %d", recCount)
+		}
+
+		debugRepo.mu.Lock()
+		records := append([]*domain.AnalyzedMessageDebugRecord(nil), debugRepo.records...)
+		debugRepo.mu.Unlock()
+		if len(records) != 1 {
+			t.Fatalf("expected 1 debug record, got %d", len(records))
+		}
+		// Interests 10, 11, 12 (alice) and 20 (bob) passed all filters (13 failed MaxPrice, 14 failed -bundle).
+		if len(records[0].MatchedInterests) != 4 {
+			t.Fatalf("expected all 4 passing matched interests recorded in debug record, got %d: %+v", len(records[0].MatchedInterests), records[0].MatchedInterests)
 		}
 	})
 }

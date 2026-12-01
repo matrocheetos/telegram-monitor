@@ -525,6 +525,8 @@ func (s *MonitorService) processAndDebugTelegramMessage(
 	}
 
 	var matchedInterests []domain.DebugMatchedInterestSummary
+	var groupedUsers []*userMatchedGroup
+	var groupByUser map[int64]*userMatchedGroup
 	if channelKnown && flags.MonitorProducts && len(snap.Interests) > 0 && len(tokens) > 0 {
 		for i := range snap.Interests {
 			interest := &snap.Interests[i]
@@ -553,13 +555,20 @@ func (s *MonitorService) processAndDebugTelegramMessage(
 				MaxPrice:   interest.MaxPrice,
 			})
 
+			if groupByUser == nil {
+				groupByUser = make(map[int64]*userMatchedGroup)
+			}
+			addMatchedInterestToGroup(&groupedUsers, groupByUser, interest)
+		}
+
+		for _, group := range groupedUsers {
 			job := monitorJob{
 				kind:               jobKindProduct,
-				userID:             interest.UserID,
-				interestID:         interest.ID,
+				userID:             group.userID,
+				interestID:         group.primary.ID,
 				channelID:          msg.ChannelID,
-				username:           interest.Username,
-				matchedTerm:        interest.RawTerm,
+				username:           group.username,
+				matchedTerm:        strings.Join(group.terms, ", "),
 				price:              extractedLowestPrice,
 				text:               rawText,
 				offerURL:           bestOfferURL,
@@ -677,6 +686,53 @@ func (s *MonitorService) processAndDebugTelegramMessage(
 	})
 }
 
+type userMatchedGroup struct {
+	userID    int64
+	username  string
+	primary   *CompiledInterest
+	terms     []string
+	seenTerms map[string]struct{}
+}
+
+func isMoreSpecificInterest(candidate, current *CompiledInterest) bool {
+	if len(candidate.PositiveTokens) != len(current.PositiveTokens) {
+		return len(candidate.PositiveTokens) > len(current.PositiveTokens)
+	}
+	candHasPrice := candidate.MaxPrice != nil
+	currHasPrice := current.MaxPrice != nil
+	if candHasPrice != currHasPrice {
+		return candHasPrice
+	}
+	return candidate.ID < current.ID
+}
+
+func addMatchedInterestToGroup(groups *[]*userMatchedGroup, indexByUser map[int64]*userMatchedGroup, interest *CompiledInterest) {
+	group, exists := indexByUser[interest.UserID]
+	if !exists {
+		group = &userMatchedGroup{
+			userID:    interest.UserID,
+			username:  interest.Username,
+			primary:   interest,
+			terms:     make([]string, 0, 2),
+			seenTerms: make(map[string]struct{}, 2),
+		}
+		indexByUser[interest.UserID] = group
+		*groups = append(*groups, group)
+	} else if isMoreSpecificInterest(interest, group.primary) {
+		group.primary = interest
+	}
+
+	cleanTerm := strings.TrimSpace(interest.RawTerm)
+	if cleanTerm == "" {
+		return
+	}
+	key := strings.ToLower(cleanTerm)
+	if _, seen := group.seenTerms[key]; !seen {
+		group.seenTerms[key] = struct{}{}
+		group.terms = append(group.terms, cleanTerm)
+	}
+}
+
 func (s *MonitorService) matchProducts(
 	ctx context.Context,
 	interests []CompiledInterest,
@@ -691,12 +747,8 @@ func (s *MonitorService) matchProducts(
 	var lowestPrice *float64
 	var priceExtracted bool
 
-	var offerURL string
-	var offerURLExtracted bool
-
-	var extractedCoupons []domain.Coupon
-	var couponsExtracted bool
-	var relatedCouponCode string
+	var groupedUsers []*userMatchedGroup
+	var groupByUser map[int64]*userMatchedGroup
 
 	for i := range interests {
 		interest := &interests[i]
@@ -725,26 +777,31 @@ func (s *MonitorService) matchProducts(
 			}
 		}
 
-		if !offerURLExtracted {
-			offerURL = domain.ExtractBestOfferURL(msg)
-			offerURLExtracted = true
+		if groupByUser == nil {
+			groupByUser = make(map[int64]*userMatchedGroup)
 		}
+		addMatchedInterestToGroup(&groupedUsers, groupByUser, interest)
+	}
 
-		if !couponsExtracted {
-			extractedCoupons = domain.ExtractCouponsWithEntities(msg.Text, msg.Entities)
-			couponsExtracted = true
-			if len(extractedCoupons) > 0 {
-				relatedCouponCode = extractedCoupons[0].Code
-			}
-		}
+	if len(groupedUsers) == 0 {
+		return nil, false
+	}
 
+	offerURL := domain.ExtractBestOfferURL(msg)
+	extractedCoupons := domain.ExtractCouponsWithEntities(msg.Text, msg.Entities)
+	relatedCouponCode := ""
+	if len(extractedCoupons) > 0 {
+		relatedCouponCode = extractedCoupons[0].Code
+	}
+
+	for _, group := range groupedUsers {
 		job := monitorJob{
 			kind:               jobKindProduct,
-			userID:             interest.UserID,
-			interestID:         interest.ID,
+			userID:             group.userID,
+			interestID:         group.primary.ID,
 			channelID:          msg.ChannelID,
-			username:           interest.Username,
-			matchedTerm:        interest.RawTerm,
+			username:           group.username,
+			matchedTerm:        strings.Join(group.terms, ", "),
 			price:              lowestPrice,
 			text:               msg.Text,
 			offerURL:           offerURL,
@@ -754,7 +811,7 @@ func (s *MonitorService) matchProducts(
 		s.enqueue(ctx, job)
 	}
 
-	return extractedCoupons, couponsExtracted
+	return extractedCoupons, true
 }
 
 func (s *MonitorService) matchCoupons(
