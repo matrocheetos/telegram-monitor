@@ -210,6 +210,12 @@ type CreateInterestRequest struct {
 	MaxPrice      *float64 `json:"maxPrice"`
 }
 
+type UpdateInterestRequest struct {
+	Term          string   `json:"term"`
+	ExcludedTerms string   `json:"excludedTerms,omitempty"`
+	MaxPrice      *float64 `json:"maxPrice"`
+}
+
 type DashboardResponse struct {
 	ActiveChannelsCount int            `json:"activeChannelsCount"`
 	NtfyBaseURL         string         `json:"ntfyBaseUrl"`

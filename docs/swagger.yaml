@@ -305,6 +305,15 @@ definitions:
           $ref: '#/definitions/internal_adapter_primary_http.UpdateChannelItem'
         type: array
     type: object
+  internal_adapter_primary_http.UpdateInterestRequest:
+    properties:
+      excludedTerms:
+        type: string
+      maxPrice:
+        type: number
+      term:
+        type: string
+    type: object
   internal_adapter_primary_http.UpdatedResponse:
     properties:
       updated:
@@ -889,6 +898,48 @@ paths:
       - CookieAuth: []
       - CSRFToken: []
       summary: Delete monitored interest
+      tags:
+      - Interests
+    put:
+      consumes:
+      - application/json
+      description: Updates a monitored product search term, excluded terms, and optional
+        max price
+      parameters:
+      - description: Interest ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated interest term, excluded terms, and optional max price
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_adapter_primary_http.UpdateInterestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_adapter_primary_http.InterestItem'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_adapter_primary_http.ErrorEnvelope'
+      security:
+      - CookieAuth: []
+      - CSRFToken: []
+      summary: Update monitored interest
       tags:
       - Interests
   /offers:

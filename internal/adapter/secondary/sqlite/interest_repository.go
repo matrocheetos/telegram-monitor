@@ -152,6 +152,82 @@ func (r *InterestRepository) CreateInterest(ctx context.Context, interest *domai
 	return nil
 }
 
+func (r *InterestRepository) UpdateInterest(ctx context.Context, interest *domain.UserInterest) error {
+	posJSON, err := json.Marshal(interest.PositiveTokens)
+	if err != nil {
+		return fmt.Errorf("sqlite: marshal positive tokens: %w", err)
+	}
+
+	negJSON, err := json.Marshal(interest.NegativeTokens)
+	if err != nil {
+		return fmt.Errorf("sqlite: marshal negative tokens: %w", err)
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("sqlite: begin update interest tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	updateQuery := `
+		UPDATE user_interests
+		SET term = ?, positive_tokens = ?, negative_tokens = ?, max_price = ?
+		WHERE id = ? AND user_id = ?
+	`
+	res, err := tx.ExecContext(ctx, updateQuery,
+		interest.RawTerm,
+		string(posJSON),
+		string(negJSON),
+		interest.MaxPrice,
+		interest.ID,
+		interest.UserID,
+	)
+	if err != nil {
+		return fmt.Errorf("sqlite: update interest failed: %w", err)
+	}
+
+	rowsAffected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("sqlite: check update rows affected failed: %w", err)
+	}
+	if rowsAffected == 0 {
+		return domain.ErrNotFound
+	}
+
+	selectQuery := `
+		SELECT
+			ui.active,
+			ui.created_at,
+			(
+				SELECT MAX(mp.created_at)
+				FROM matched_products mp
+				WHERE mp.interest_id = ui.id AND mp.user_id = ui.user_id
+			) AS last_alert_at
+		FROM user_interests ui
+		WHERE ui.id = ? AND ui.user_id = ?
+	`
+	var lastAlertRaw any
+	if err := tx.QueryRowContext(ctx, selectQuery, interest.ID, interest.UserID).Scan(
+		&interest.Active,
+		&interest.CreatedAt,
+		&lastAlertRaw,
+	); err != nil {
+		return fmt.Errorf("sqlite: reload updated interest failed: %w", err)
+	}
+
+	lastAlertAt, err := parseNullableTimestamp(lastAlertRaw)
+	if err != nil {
+		return fmt.Errorf("sqlite: parse updated interest last_alert_at: %w", err)
+	}
+	interest.LastAlertAt = lastAlertAt
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("sqlite: commit update interest tx: %w", err)
+	}
+
+	return nil
+}
+
 func (r *InterestRepository) ListInterestsByUserID(ctx context.Context, userID int64) ([]*domain.UserInterest, error) {
 	query := `
 		SELECT

@@ -147,6 +147,50 @@ func (s *Server) handleInterestsPost(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, toInterestItem(interest))
 }
 
+// handleInterestPut godoc
+// @Summary      Update monitored interest
+// @Description  Updates a monitored product search term, excluded terms, and optional max price
+// @Tags         Interests
+// @Accept       json
+// @Produce      json
+// @Param        id       path      int                    true  "Interest ID"
+// @Param        request  body      UpdateInterestRequest  true  "Updated interest term, excluded terms, and optional max price"
+// @Success      200      {object}  InterestItem
+// @Failure      400      {object}  ErrorEnvelope
+// @Failure      401      {object}  ErrorEnvelope
+// @Failure      404      {object}  ErrorEnvelope
+// @Security     CookieAuth
+// @Security     CSRFToken
+// @Router       /interests/{id} [put]
+func (s *Server) handleInterestPut(w http.ResponseWriter, r *http.Request) {
+	user := GetUser(r.Context())
+	if user == nil {
+		writeErrorJSON(w, http.StatusUnauthorized, "unauthorized", "authentication required")
+		return
+	}
+
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil || id <= 0 {
+		writeErrorJSON(w, http.StatusBadRequest, "invalid_id", "invalid interest id")
+		return
+	}
+
+	var req UpdateInterestRequest
+	if err := readJSON(w, r, &req); err != nil {
+		writeErrorJSON(w, http.StatusBadRequest, "invalid_request", "invalid json body")
+		return
+	}
+
+	interest, err := s.interestUseCase.UpdateInterest(r.Context(), user.ID, id, req.Term, req.ExcludedTerms, req.MaxPrice)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, toInterestItem(interest))
+}
+
 // handleInterestDelete godoc
 // @Summary      Delete monitored interest
 // @Description  Deletes a monitored search term by ID

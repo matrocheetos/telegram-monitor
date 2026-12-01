@@ -860,6 +860,71 @@ const docTemplate = `{
             }
         },
         "/interests/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "CSRFToken": []
+                    }
+                ],
+                "description": "Updates a monitored product search term, excluded terms, and optional max price",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Interests"
+                ],
+                "summary": "Update monitored interest",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Interest ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated interest term, excluded terms, and optional max price",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapter_primary_http.UpdateInterestRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapter_primary_http.InterestItem"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/internal_adapter_primary_http.ErrorEnvelope"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -1487,6 +1552,20 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/internal_adapter_primary_http.UpdateChannelItem"
                     }
+                }
+            }
+        },
+        "internal_adapter_primary_http.UpdateInterestRequest": {
+            "type": "object",
+            "properties": {
+                "excludedTerms": {
+                    "type": "string"
+                },
+                "maxPrice": {
+                    "type": "number"
+                },
+                "term": {
+                    "type": "string"
                 }
             }
         },

@@ -52,6 +52,7 @@ type ChannelRepository interface {
 
 type InterestRepository interface {
 	CreateInterest(ctx context.Context, interest *domain.UserInterest) error
+	UpdateInterest(ctx context.Context, interest *domain.UserInterest) error
 	ListInterestsByUserID(ctx context.Context, userID int64) ([]*domain.UserInterest, error)
 	ListAllActiveInterests(ctx context.Context) ([]*domain.UserInterest, error)
 	CountActiveInterestsByUser(ctx context.Context) (map[int64]int, error)

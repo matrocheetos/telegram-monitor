@@ -112,6 +112,24 @@ func (m *mockInterestRepo) CreateInterest(ctx context.Context, interest *domain.
 	return nil
 }
 
+func (m *mockInterestRepo) UpdateInterest(ctx context.Context, interest *domain.UserInterest) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, it := range m.interests {
+		if it.ID == interest.ID && it.UserID == interest.UserID {
+			it.RawTerm = interest.RawTerm
+			it.PositiveTokens = interest.PositiveTokens
+			it.NegativeTokens = interest.NegativeTokens
+			it.MaxPrice = interest.MaxPrice
+			interest.Active = it.Active
+			interest.CreatedAt = it.CreatedAt
+			interest.LastAlertAt = it.LastAlertAt
+			return nil
+		}
+	}
+	return domain.ErrNotFound
+}
+
 func (m *mockInterestRepo) ListInterestsByUserID(ctx context.Context, userID int64) ([]*domain.UserInterest, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

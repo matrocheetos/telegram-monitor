@@ -1308,4 +1308,88 @@ func TestInterestRepository_LastAlertAt(t *testing.T) {
 	}
 }
 
+func TestInterestRepository_UpdateInterest(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := newTestDB(t)
+	userRepo := sqlite.NewUserRepository(db)
+	repo := sqlite.NewInterestRepository(db)
+
+	u1 := &domain.User{Username: "upd_u1", PasswordHash: "p1", Role: domain.RoleUser, NtfyTopic: "t1"}
+	u2 := &domain.User{Username: "upd_u2", PasswordHash: "p2", Role: domain.RoleUser, NtfyTopic: "t2"}
+	if err := userRepo.CreateUser(ctx, u1); err != nil {
+		t.Fatalf("CreateUser u1 failed: %v", err)
+	}
+	if err := userRepo.CreateUser(ctx, u2); err != nil {
+		t.Fatalf("CreateUser u2 failed: %v", err)
+	}
+
+	initialPrice := 3000.0
+	interest, err := domain.NewUserInterestWithExclusions(u1.ID, "Switch 2", "capa", &initialPrice)
+	if err != nil {
+		t.Fatalf("NewUserInterestWithExclusions failed: %v", err)
+	}
+	if err := repo.CreateInterest(ctx, interest); err != nil {
+		t.Fatalf("CreateInterest failed: %v", err)
+	}
+	origCreatedAt := interest.CreatedAt
+
+	alertTime := time.Date(2026, 11, 18, 15, 0, 0, 0, time.UTC)
+	if _, err := db.ExecContext(ctx,
+		`INSERT INTO matched_products (user_id, interest_id, channel_id, extracted_price, message_text, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		u1.ID, interest.ID, int64(-1001), 2700.0, "Switch 2 promo", alertTime,
+	); err != nil {
+		t.Fatalf("insert matched product failed: %v", err)
+	}
+
+	newPrice := 2500.0
+	updated, err := domain.NewUserInterestWithExclusions(u1.ID, "Nintendo Switch 2", "pelicula, case", &newPrice)
+	if err != nil {
+		t.Fatalf("NewUserInterestWithExclusions failed: %v", err)
+	}
+	updated.ID = interest.ID
+
+	if err := repo.UpdateInterest(ctx, updated); err != nil {
+		t.Fatalf("UpdateInterest failed: %v", err)
+	}
+	if !updated.CreatedAt.Equal(origCreatedAt) {
+		t.Fatalf("expected CreatedAt preserved (%v), got %v", origCreatedAt, updated.CreatedAt)
+	}
+	if updated.LastAlertAt == nil || !updated.LastAlertAt.Equal(alertTime) {
+		t.Fatalf("expected LastAlertAt %v, got %v", alertTime, updated.LastAlertAt)
+	}
+
+	cleared, err := domain.NewUserInterestWithExclusions(u1.ID, "Switch 2 OLED", "", nil)
+	if err != nil {
+		t.Fatalf("NewUserInterestWithExclusions failed: %v", err)
+	}
+	cleared.ID = interest.ID
+	if err := repo.UpdateInterest(ctx, cleared); err != nil {
+		t.Fatalf("UpdateInterest clearing price/exclusions failed: %v", err)
+	}
+
+	listed, err := repo.ListInterestsByUserID(ctx, u1.ID)
+	if err != nil {
+		t.Fatalf("ListInterestsByUserID failed: %v", err)
+	}
+	if len(listed) != 1 {
+		t.Fatalf("expected 1 interest, got %d", len(listed))
+	}
+	if listed[0].RawTerm != "Switch 2 OLED" || listed[0].MaxPrice != nil || len(listed[0].NegativeTokens) != 0 {
+		t.Fatalf("unexpected persisted interest after clear: %+v", listed[0])
+	}
+	if listed[0].LastAlertAt == nil || !listed[0].LastAlertAt.Equal(alertTime) {
+		t.Fatalf("expected matched_products history preserved with LastAlertAt %v, got %v", alertTime, listed[0].LastAlertAt)
+	}
+
+	otherUserAttempt, err := domain.NewUserInterestWithExclusions(u2.ID, "Hacked", "", nil)
+	if err != nil {
+		t.Fatalf("NewUserInterestWithExclusions failed: %v", err)
+	}
+	otherUserAttempt.ID = interest.ID
+	if err := repo.UpdateInterest(ctx, otherUserAttempt); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected ErrNotFound for different user, got %v", err)
+	}
+}
+
 

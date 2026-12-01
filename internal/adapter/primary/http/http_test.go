@@ -209,6 +209,23 @@ func (m *mockInterestUseCase) AddInterest(ctx context.Context, userID int64, raw
 	return interest, nil
 }
 
+func (m *mockInterestUseCase) UpdateInterest(ctx context.Context, userID, interestID int64, rawTerm, excludedTerms string, maxPrice *float64) (*domain.UserInterest, error) {
+	updated, err := domain.NewUserInterestWithExclusions(userID, rawTerm, excludedTerms, maxPrice)
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range m.interests[userID] {
+		if item.ID == interestID {
+			item.RawTerm = updated.RawTerm
+			item.PositiveTokens = updated.PositiveTokens
+			item.NegativeTokens = updated.NegativeTokens
+			item.MaxPrice = updated.MaxPrice
+			return item, nil
+		}
+	}
+	return nil, domain.ErrNotFound
+}
+
 func (m *mockInterestUseCase) ListUserInterests(ctx context.Context, userID int64) ([]*domain.UserInterest, error) {
 	return m.interests[userID], nil
 }
@@ -1683,6 +1700,134 @@ func TestInterests_LastAlertAtSerialization(t *testing.T) {
 		}
 		if resp.Interests[1].LastAlertAt == nil || !resp.Interests[1].LastAlertAt.Equal(alertAt) {
 			t.Fatalf("expected LastAlertAt %v, got %v", alertAt, resp.Interests[1].LastAlertAt)
+		}
+	})
+}
+
+func TestInterests_UpdatePut(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("updates term, exclusions, and max price preserving lastAlertAt", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		alertAt := time.Date(2026, 11, 21, 9, 30, 0, 0, time.UTC)
+		fix.interestUC.interests[fix.regularUser.ID][0].LastAlertAt = &alertAt
+
+		userCookie := newSessionCookie(fix.regularToken)
+		csrfToken := "valid-csrf-token"
+
+		body := map[string]any{
+			"term":          "Nintendo Switch 2",
+			"excludedTerms": "capa, pelicula",
+			"maxPrice":      2800.0,
+		}
+		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, userCookie, csrfToken)
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+		}
+
+		var item adapterHTTP.InterestItem
+		if err := json.Unmarshal(rec.Body.Bytes(), &item); err != nil {
+			t.Fatalf("decode response: %v", err)
+		}
+		if item.ID != 1 || item.RawTerm != "Nintendo Switch 2" {
+			t.Fatalf("unexpected updated item: %+v", item)
+		}
+		if len(item.NegativeTokens) != 2 || item.NegativeTokens[0] != "capa" || item.NegativeTokens[1] != "pelicula" {
+			t.Fatalf("unexpected negativeTokens: %v", item.NegativeTokens)
+		}
+		if item.MaxPrice == nil || *item.MaxPrice != 2800.0 {
+			t.Fatalf("expected maxPrice 2800, got %v", item.MaxPrice)
+		}
+		if item.LastAlertAt == nil || !item.LastAlertAt.Equal(alertAt) {
+			t.Fatalf("expected lastAlertAt %v, got %v", alertAt, item.LastAlertAt)
+		}
+	})
+
+	t.Run("clears maxPrice with null and excludedTerms with empty string", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		userCookie := newSessionCookie(fix.regularToken)
+		csrfToken := "valid-csrf-token"
+
+		body := map[string]any{
+			"term":          "Switch OLED",
+			"excludedTerms": "",
+			"maxPrice":      nil,
+		}
+		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, userCookie, csrfToken)
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+		}
+
+		var item adapterHTTP.InterestItem
+		if err := json.Unmarshal(rec.Body.Bytes(), &item); err != nil {
+			t.Fatalf("decode response: %v", err)
+		}
+		if item.MaxPrice != nil {
+			t.Fatalf("expected nil maxPrice, got %v", item.MaxPrice)
+		}
+		if len(item.NegativeTokens) != 0 {
+			t.Fatalf("expected empty negativeTokens, got %v", item.NegativeTokens)
+		}
+	})
+
+	t.Run("returns 404 for nonexistent or other user interest", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		adminCookie := newSessionCookie(fix.adminToken)
+		csrfToken := "valid-csrf-token"
+
+		body := map[string]any{"term": "PS5"}
+		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", body, adminCookie, csrfToken)
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("expected 404 when editing another user's interest, got %d: %s", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("returns 400 on invalid id, empty term, or invalid price", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		userCookie := newSessionCookie(fix.regularToken)
+		csrfToken := "valid-csrf-token"
+
+		cases := []struct {
+			name string
+			path string
+			body map[string]any
+		}{
+			{name: "invalid id", path: "/api/v1/interests/abc", body: map[string]any{"term": "PS5"}},
+			{name: "empty term", path: "/api/v1/interests/1", body: map[string]any{"term": "  "}},
+			{name: "negative price", path: "/api/v1/interests/1", body: map[string]any{"term": "PS5", "maxPrice": -100}},
+			{name: "unknown field", path: "/api/v1/interests/1", body: map[string]any{"term": "PS5", "extra": true}},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				req := newJSONRequest(ctx, http.MethodPut, tc.path, tc.body, userCookie, csrfToken)
+				rec := httptest.NewRecorder()
+				fix.server.ServeHTTP(rec, req)
+				if rec.Code != http.StatusBadRequest {
+					t.Fatalf("expected 400, got %d: %s", rec.Code, rec.Body.String())
+				}
+			})
+		}
+	})
+
+	t.Run("returns 403 without CSRF token", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		userCookie := newSessionCookie(fix.regularToken)
+
+		req := newJSONRequest(ctx, http.MethodPut, "/api/v1/interests/1", map[string]any{"term": "PS5"}, userCookie, "")
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 without CSRF, got %d", rec.Code)
 		}
 	})
 }

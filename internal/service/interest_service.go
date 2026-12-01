@@ -44,6 +44,33 @@ func (s *InterestService) AddInterest(ctx context.Context, userID int64, rawTerm
 	return interest, nil
 }
 
+func (s *InterestService) UpdateInterest(ctx context.Context, userID, interestID int64, rawTerm, excludedTerms string, maxPrice *float64) (*domain.UserInterest, error) {
+	if userID <= 0 {
+		return nil, domain.ErrUnauthorized
+	}
+	if interestID <= 0 {
+		return nil, domain.ErrNotFound
+	}
+
+	interest, err := domain.NewUserInterestWithExclusions(userID, rawTerm, excludedTerms, maxPrice)
+	if err != nil {
+		return nil, err
+	}
+	interest.ID = interestID
+
+	if err := s.interestRepo.UpdateInterest(ctx, interest); err != nil {
+		return nil, fmt.Errorf("update interest: %w", err)
+	}
+
+	if s.snapshotRebuilder != nil {
+		if err := s.snapshotRebuilder.RebuildSnapshot(ctx); err != nil {
+			return nil, fmt.Errorf("rebuild snapshot: %w", err)
+		}
+	}
+
+	return interest, nil
+}
+
 func (s *InterestService) ListUserInterests(ctx context.Context, userID int64) ([]*domain.UserInterest, error) {
 	if userID <= 0 {
 		return nil, domain.ErrUnauthorized

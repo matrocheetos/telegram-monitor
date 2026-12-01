@@ -118,6 +118,7 @@ func (s *Server) registerRoutes(mux *http.ServeMux, allowSwagger bool) {
 	mux.HandleFunc("GET /api/v1/dashboard", s.handleDashboardGet)
 	mux.HandleFunc("GET /api/v1/interests", s.handleInterestsGet)
 	mux.HandleFunc("POST /api/v1/interests", s.handleInterestsPost)
+	mux.HandleFunc("PUT /api/v1/interests/{id}", s.handleInterestPut)
 	mux.HandleFunc("DELETE /api/v1/interests/{id}", s.handleInterestDelete)
 
 	// Offers history
