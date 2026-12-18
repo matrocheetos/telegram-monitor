@@ -6,13 +6,19 @@ services:
     image: telegram-monitor:latest
     container_name: telegram-monitor
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
     ports:
       - "8080:8080"
     volumes:
       - ./data:/app/data
     environment:
       - APP_ENV=${APP_ENV:-development}
-      - APP_SECRET_KEY=${APP_SECRET_KEY:-default-development-secret-key-32-bytes}
+      - APP_SECRET_KEY=${APP_SECRET_KEY:-}
       - DB_PATH=/app/data/telegram-monitor.db
       - HTTP_PORT=8080
       - NTFY_URL=${NTFY_URL:-https://ntfy.sh}
@@ -22,4 +28,5 @@ services:
       - NTFY_TOPIC_SEPARATOR=${NTFY_TOPIC_SEPARATOR:--}
       - NTFY_TOPIC_PREFIX=${NTFY_TOPIC_PREFIX:-test-}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8787}
+      - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
       - GOMEMLIMIT=128MiB

@@ -76,9 +76,9 @@ func (r *CouponRepository) ListExtractedCoupons(ctx context.Context, searchQuery
 	`
 
 	if searchQuery != "" {
-		filter := "%" + searchQuery + "%"
+		filter := escapeLikePattern(searchQuery)
 		whereClause := `
-			WHERE (cp.code LIKE ? OR cp.store_name LIKE ? OR cp.message_text LIKE ? OR COALESCE(c.title, '') LIKE ?)
+			WHERE (cp.code LIKE ? ESCAPE '\' OR cp.store_name LIKE ? ESCAPE '\' OR cp.message_text LIKE ? ESCAPE '\' OR COALESCE(c.title, '') LIKE ? ESCAPE '\')
 			  AND ` + dedupCondition
 
 		countQuery = `

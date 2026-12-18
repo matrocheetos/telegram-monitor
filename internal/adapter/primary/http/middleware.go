@@ -8,6 +8,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/netip"
 	"path"
 	"strconv"
 	"strings"
@@ -72,13 +73,26 @@ func setCSRFCookie(w http.ResponseWriter, token string, maxAge int, secure bool)
 	})
 }
 
-func SecurityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Referrer-Policy", "same-origin")
-		next.ServeHTTP(w, r)
-	})
+func SecurityHeaders(isSecure func(*http.Request) bool, allowSwagger bool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("X-Frame-Options", "DENY")
+			w.Header().Set("Referrer-Policy", "same-origin")
+			w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+
+			cleanPath := normalizePath(r.URL.Path)
+			if !allowSwagger || !isSwaggerPath(cleanPath) {
+				w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+			}
+
+			if isSecure != nil && isSecure(r) {
+				w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 func CORS(allowedOriginsConfig, appEnv string) func(http.Handler) http.Handler {
@@ -270,6 +284,8 @@ func newIPRateLimiter(limit int, window time.Duration) *ipRateLimiter {
 	}
 }
 
+const maxRateLimitBuckets = 10000
+
 func (l *ipRateLimiter) allow(ip string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -286,6 +302,19 @@ func (l *ipRateLimiter) allow(ip string) (bool, time.Duration) {
 
 	b, exists := l.buckets[ip]
 	if !exists || !now.Before(b.resetAt) {
+		if !exists && len(l.buckets) >= maxRateLimitBuckets {
+			var oldestKey string
+			var oldestReset time.Time
+			for k, candidate := range l.buckets {
+				if oldestKey == "" || candidate.resetAt.Before(oldestReset) {
+					oldestKey = k
+					oldestReset = candidate.resetAt
+				}
+			}
+			if oldestKey != "" {
+				delete(l.buckets, oldestKey)
+			}
+		}
 		l.buckets[ip] = &rateLimitBucket{
 			count:   1,
 			resetAt: now.Add(l.window),
@@ -305,39 +334,115 @@ func (l *ipRateLimiter) allow(ip string) (bool, time.Duration) {
 	return true, 0
 }
 
-func extractClientIP(r *http.Request) string {
-	if cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cfIP != "" {
-		if ip := net.ParseIP(cfIP); ip != nil {
-			return ip.String()
+func parseTrustedProxies(raw string) []netip.Prefix {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	prefixes := make([]netip.Prefix, 0, len(parts))
+	for _, p := range parts {
+		entry := strings.TrimSpace(p)
+		if entry == "" {
+			continue
+		}
+		if prefix, err := netip.ParsePrefix(entry); err == nil {
+			prefixes = append(prefixes, prefix.Masked())
+			continue
+		}
+		if addr, err := netip.ParseAddr(entry); err == nil {
+			addr = addr.Unmap()
+			prefixes = append(prefixes, netip.PrefixFrom(addr, addr.BitLen()))
 		}
 	}
-	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
-		if first, _, ok := strings.Cut(xff, ","); ok {
-			xff = strings.TrimSpace(first)
-		}
-		if ip := net.ParseIP(xff); ip != nil {
-			return ip.String()
-		}
-	}
-	if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
-		if ip := net.ParseIP(xri); ip != nil {
-			return ip.String()
-		}
-	}
-	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
-	if err == nil && host != "" {
-		return host
-	}
-	if r.RemoteAddr != "" {
-		return r.RemoteAddr
-	}
-	return "unknown"
+	return prefixes
 }
 
-func rateLimit(limiter *ipRateLimiter) func(http.Handler) http.Handler {
+func parseRemoteAddr(remoteAddr string) (netip.Addr, bool) {
+	trimmed := strings.TrimSpace(remoteAddr)
+	if host, _, err := net.SplitHostPort(trimmed); err == nil {
+		trimmed = host
+	}
+	addr, err := netip.ParseAddr(trimmed)
+	if err != nil {
+		return netip.Addr{}, false
+	}
+	return addr.Unmap(), true
+}
+
+func isAddrTrusted(addr netip.Addr, trusted []netip.Prefix) bool {
+	addr = addr.Unmap()
+	for _, p := range trusted {
+		if p.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+func isTrustedProxy(remoteAddr string, trusted []netip.Prefix) bool {
+	if len(trusted) == 0 {
+		return false
+	}
+	addr, ok := parseRemoteAddr(remoteAddr)
+	if !ok {
+		return false
+	}
+	return isAddrTrusted(addr, trusted)
+}
+
+func extractClientIP(r *http.Request, trustedProxies []netip.Prefix) string {
+	remoteHost := "unknown"
+	remoteAddr, hasRemoteAddr := parseRemoteAddr(r.RemoteAddr)
+	if hasRemoteAddr {
+		remoteHost = remoteAddr.String()
+	} else if host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr)); err == nil && host != "" {
+		remoteHost = host
+	} else if trimmed := strings.TrimSpace(r.RemoteAddr); trimmed != "" {
+		remoteHost = trimmed
+	}
+
+	if hasRemoteAddr && isAddrTrusted(remoteAddr, trustedProxies) {
+		if cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cfIP != "" {
+			if addr, err := netip.ParseAddr(cfIP); err == nil {
+				return addr.Unmap().String()
+			}
+		}
+		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+			hops := strings.Split(xff, ",")
+			var lastValid netip.Addr
+			hasValid := false
+			for i := len(hops) - 1; i >= 0; i-- {
+				hop := strings.TrimSpace(hops[i])
+				addr, err := netip.ParseAddr(hop)
+				if err != nil {
+					continue
+				}
+				addr = addr.Unmap()
+				lastValid = addr
+				hasValid = true
+				if !isAddrTrusted(addr, trustedProxies) {
+					return addr.String()
+				}
+			}
+			if hasValid {
+				return lastValid.String()
+			}
+		}
+		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+			if addr, err := netip.ParseAddr(xri); err == nil {
+				return addr.Unmap().String()
+			}
+		}
+	}
+
+	return remoteHost
+}
+
+func rateLimit(limiter *ipRateLimiter, trustedProxies []netip.Prefix) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			allowed, retryAfter := limiter.allow(extractClientIP(r))
+			allowed, retryAfter := limiter.allow(extractClientIP(r, trustedProxies))
 			if !allowed {
 				secs := int(math.Ceil(retryAfter.Seconds()))
 				if secs < 1 {

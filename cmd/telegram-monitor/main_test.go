@@ -197,6 +197,12 @@ func TestResolveSecretKey(t *testing.T) {
 			wantError: true,
 		},
 		{
+			name:      "production env with compose dev fallback key fails",
+			appEnv:    "production",
+			rawKey:    composeDevFallbackSecretKey,
+			wantError: true,
+		},
+		{
 			name:      "staging env with short key fails",
 			appEnv:    "staging",
 			rawKey:    shortProdKey,

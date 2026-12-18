@@ -1174,8 +1174,17 @@ func TestCORS_AllowlistAndVary(t *testing.T) {
 func TestCookieSecureFlag(t *testing.T) {
 	ctx := context.Background()
 
-	t.Run("X-Forwarded-Proto https sets Secure on csrf and session cookies", func(t *testing.T) {
+	t.Run("X-Forwarded-Proto https sets Secure on csrf and session cookies only from trusted proxy", func(t *testing.T) {
 		fix := setupFixture(t, false, true)
+		trustedSrv, err := adapterHTTP.NewServer(
+			adapterHTTP.Config{
+				TrustedProxies: "192.0.2.1",
+			},
+			fix.setupUC, fix.authUC, fix.userAdminUC, fix.tgAuthUC, fix.channelUC, fix.interestUC, fix.offerUC,
+		)
+		if err != nil {
+			t.Fatalf("failed to create server: %v", err)
+		}
 		//nolint:gosec // dummy token for testing
 		csrfToken := "initial-csrf-token"
 
@@ -1183,9 +1192,10 @@ func TestCookieSecureFlag(t *testing.T) {
 			"username": "admin",
 			"password": "correct",
 		}, nil, csrfToken)
+		req.RemoteAddr = "192.0.2.1:1234"
 		req.Header.Set("X-Forwarded-Proto", "https")
 		rec := httptest.NewRecorder()
-		fix.server.ServeHTTP(rec, req)
+		trustedSrv.ServeHTTP(rec, req)
 
 		if rec.Code != http.StatusOK {
 			t.Fatalf("expected 200, got %d", rec.Code)
@@ -1195,11 +1205,24 @@ func TestCookieSecureFlag(t *testing.T) {
 
 		sessCookie := findCookie(res.Cookies(), "session_id")
 		if sessCookie == nil || !sessCookie.Secure {
-			t.Fatalf("expected Secure session_id cookie, got %+v", sessCookie)
+			t.Fatalf("expected Secure session_id cookie from trusted proxy, got %+v", sessCookie)
 		}
 		csrfCookie := findCookie(res.Cookies(), "csrf_token")
 		if csrfCookie == nil || !csrfCookie.Secure {
-			t.Fatalf("expected Secure csrf_token cookie, got %+v", csrfCookie)
+			t.Fatalf("expected Secure csrf_token cookie from trusted proxy, got %+v", csrfCookie)
+		}
+
+		untrustedReq := newJSONRequest(ctx, http.MethodGet, "/api/v1/auth/session", nil, nil, "")
+		untrustedReq.RemoteAddr = "198.51.100.99:1234"
+		untrustedReq.Header.Set("X-Forwarded-Proto", "https")
+		untrustedRec := httptest.NewRecorder()
+		trustedSrv.ServeHTTP(untrustedRec, untrustedReq)
+		untrustedRes := untrustedRec.Result()
+		defer func() { _ = untrustedRes.Body.Close() }()
+
+		untrustedCSRF := findCookie(untrustedRes.Cookies(), "csrf_token")
+		if untrustedCSRF == nil || untrustedCSRF.Secure {
+			t.Fatalf("expected non-Secure csrf_token cookie when X-Forwarded-Proto comes from untrusted peer, got %+v", untrustedCSRF)
 		}
 	})
 
@@ -1824,6 +1847,172 @@ func TestInterests_UpdatePut(t *testing.T) {
 		fix.server.ServeHTTP(rec, req)
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("expected 403 without CSRF, got %d", rec.Code)
+		}
+	})
+}
+
+func TestSecurityHardening(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("spoofed proxy headers from untrusted peer cannot bypass rate limit", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		srv, err := adapterHTTP.NewServer(
+			adapterHTTP.Config{
+				TrustedProxies:    "10.0.0.0/8",
+				RateLimitRequests: 1,
+				RateLimitWindow:   time.Minute,
+			},
+			fix.setupUC, fix.authUC, fix.userAdminUC, fix.tgAuthUC, fix.channelUC, fix.interestUC, fix.offerUC,
+		)
+		if err != nil {
+			t.Fatalf("failed to create server: %v", err)
+		}
+
+		req1 := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/login", map[string]string{
+			"username": "admin",
+			"password": "wrongpassword",
+		}, nil, "csrf")
+		req1.RemoteAddr = "198.51.100.10:1111"
+		req1.Header.Set("CF-Connecting-IP", "203.0.113.1")
+		req1.Header.Set("X-Forwarded-For", "203.0.113.1")
+		rec1 := httptest.NewRecorder()
+		srv.ServeHTTP(rec1, req1)
+		if rec1.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 on first attempt, got %d", rec1.Code)
+		}
+
+		req2 := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/login", map[string]string{
+			"username": "admin",
+			"password": "wrongpassword",
+		}, nil, "csrf")
+		req2.RemoteAddr = "198.51.100.10:2222"
+		req2.Header.Set("CF-Connecting-IP", "203.0.113.2")
+		req2.Header.Set("X-Forwarded-For", "203.0.113.2")
+		rec2 := httptest.NewRecorder()
+		srv.ServeHTTP(rec2, req2)
+		if rec2.Code != http.StatusTooManyRequests {
+			t.Fatalf("expected 429 when spoofing headers from untrusted IP, got %d", rec2.Code)
+		}
+	})
+
+	t.Run("trusted proxy resolves rightmost untrusted X-Forwarded-For hop", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		srv, err := adapterHTTP.NewServer(
+			adapterHTTP.Config{
+				TrustedProxies:    "10.0.0.0/8",
+				RateLimitRequests: 1,
+				RateLimitWindow:   time.Minute,
+			},
+			fix.setupUC, fix.authUC, fix.userAdminUC, fix.tgAuthUC, fix.channelUC, fix.interestUC, fix.offerUC,
+		)
+		if err != nil {
+			t.Fatalf("failed to create server: %v", err)
+		}
+
+		req1 := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/login", map[string]string{
+			"username": "admin",
+			"password": "wrongpassword",
+		}, nil, "csrf")
+		req1.RemoteAddr = "10.0.0.1:4444"
+		req1.Header.Set("X-Forwarded-For", "198.51.100.1, 203.0.113.50")
+		rec1 := httptest.NewRecorder()
+		srv.ServeHTTP(rec1, req1)
+		if rec1.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401, got %d", rec1.Code)
+		}
+
+		req2 := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/login", map[string]string{
+			"username": "admin",
+			"password": "wrongpassword",
+		}, nil, "csrf")
+		req2.RemoteAddr = "10.0.0.2:5555"
+		req2.Header.Set("X-Forwarded-For", "198.51.100.99, 203.0.113.50")
+		rec2 := httptest.NewRecorder()
+		srv.ServeHTTP(rec2, req2)
+		if rec2.Code != http.StatusTooManyRequests {
+			t.Fatalf("expected 429 for same real client behind trusted proxy despite spoofed leftmost XFF, got %d", rec2.Code)
+		}
+	})
+
+	t.Run("security headers include CSP, Permissions-Policy, and HSTS on HTTPS", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/health", nil)
+		req.TLS = &tls.ConnectionState{}
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+
+		if got := rec.Header().Get("Content-Security-Policy"); got != "default-src 'none'; frame-ancestors 'none'" {
+			t.Fatalf("unexpected CSP header: %q", got)
+		}
+		if got := rec.Header().Get("Permissions-Policy"); got == "" {
+			t.Fatalf("expected Permissions-Policy header")
+		}
+		if got := rec.Header().Get("Strict-Transport-Security"); got != "max-age=31536000; includeSubDomains" {
+			t.Fatalf("unexpected HSTS header: %q", got)
+		}
+	})
+
+	t.Run("swagger path omits strict default-src none CSP in non-production", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/swagger/index.html", nil)
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+
+		if got := rec.Header().Get("Content-Security-Policy"); got != "" {
+			t.Fatalf("expected no strict CSP on swagger route, got %q", got)
+		}
+	})
+
+	t.Run("offers search query length is capped", func(t *testing.T) {
+		fix := setupFixture(t, false, true)
+		userCookie := newSessionCookie(fix.regularToken)
+
+		longQuery := strings.Repeat("a", 129)
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/offers?q="+longQuery, nil)
+		req.AddCookie(userCookie)
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for oversized query, got %d: %s", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("setup endpoint enforces rate limit", func(t *testing.T) {
+		fix := setupFixture(t, true, false)
+		srv, err := adapterHTTP.NewServer(
+			adapterHTTP.Config{
+				RateLimitRequests: 1,
+				RateLimitWindow:   time.Minute,
+			},
+			fix.setupUC, fix.authUC, fix.userAdminUC, fix.tgAuthUC, fix.channelUC, fix.interestUC, fix.offerUC,
+		)
+		if err != nil {
+			t.Fatalf("failed to create server: %v", err)
+		}
+
+		badReq1 := newJSONRequest(ctx, http.MethodPost, "/api/v1/setup", map[string]string{
+			"username":        "admin",
+			"password":        "pass1234",
+			"passwordConfirm": "mismatch",
+		}, nil, "csrf")
+		badReq1.RemoteAddr = "203.0.113.77:1000"
+		rec1 := httptest.NewRecorder()
+		srv.ServeHTTP(rec1, badReq1)
+		if rec1.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 on first attempt, got %d", rec1.Code)
+		}
+
+		badReq2 := newJSONRequest(ctx, http.MethodPost, "/api/v1/setup", map[string]string{
+			"username":        "admin",
+			"password":        "pass1234",
+			"passwordConfirm": "mismatch",
+		}, nil, "csrf")
+		badReq2.RemoteAddr = "203.0.113.77:1001"
+		rec2 := httptest.NewRecorder()
+		srv.ServeHTTP(rec2, badReq2)
+		if rec2.Code != http.StatusTooManyRequests {
+			t.Fatalf("expected 429 on second setup attempt, got %d", rec2.Code)
 		}
 	})
 }

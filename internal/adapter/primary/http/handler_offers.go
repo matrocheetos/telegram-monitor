@@ -7,6 +7,8 @@ import (
 	"strings"
 )
 
+const maxOfferSearchQueryLength = 128
+
 func formatChannelDisplay(title, handle string) string {
 	if handle != "" {
 		cleanHandle := strings.TrimPrefix(handle, "@")
@@ -57,6 +59,10 @@ func (s *Server) handleOffersGet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(q) > maxOfferSearchQueryLength {
+		writeErrorJSON(w, http.StatusBadRequest, "invalid_query", "search query is too long")
+		return
+	}
 	limit := 50
 	if lStr := r.URL.Query().Get("limit"); lStr != "" {
 		if lVal, err := strconv.Atoi(lStr); err == nil && lVal > 0 {

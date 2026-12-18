@@ -163,6 +163,21 @@ func TestArgon2idHasher(t *testing.T) {
 		}
 	})
 
+	t.Run("excessive argon2 parameters rejected safely", func(t *testing.T) {
+		t.Parallel()
+		cases := []string{
+			"$argon2id$v=19$m=524288,t=3,p=4$c2FsdA$aGFzaA",
+			"$argon2id$v=19$m=65536,t=11,p=4$c2FsdA$aGFzaA",
+			"$argon2id$v=19$m=65536,t=3,p=17$c2FsdA$aGFzaA",
+		}
+		for _, encoded := range cases {
+			_, err := hasher.VerifyPassword(password, encoded)
+			if !errors.Is(err, crypto.ErrInvalidHashFormat) {
+				t.Fatalf("hash %q: expected ErrInvalidHashFormat, got %v", encoded, err)
+			}
+		}
+	})
+
 	t.Run("incompatible algorithm", func(t *testing.T) {
 		t.Parallel()
 		_, err := hasher.VerifyPassword(password, "$bcrypt$v=19$m=65536,t=3,p=4$salt$hash")

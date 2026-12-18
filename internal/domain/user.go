@@ -12,6 +12,7 @@ const (
 	RoleUser  Role = "user"
 
 	MinPasswordLength = 8
+	MaxPasswordLength = 256
 	SessionDuration   = 7 * 24 * time.Hour
 )
 
@@ -39,7 +40,7 @@ func ValidateUsername(username string) error {
 }
 
 func ValidatePassword(password string) error {
-	if len(password) < MinPasswordLength {
+	if len(password) < MinPasswordLength || len(password) > MaxPasswordLength {
 		return ErrInvalidPassword
 	}
 	return nil

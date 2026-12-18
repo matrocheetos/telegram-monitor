@@ -2,6 +2,7 @@ package http
 
 import (
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ type Config struct {
 	NtfyTopicSeparator string
 	NtfyTopicPrefix    string
 	CORSAllowedOrigins string
+	TrustedProxies     string
 	AppEnv             string
 	CookieSecure       bool
 	RateLimitRequests  int
@@ -29,6 +31,7 @@ type Server struct {
 	ntfyTopicPrefix     string
 	appEnv              string
 	cookieSecure        bool
+	trustedProxies      []netip.Prefix
 	rateLimiter         *ipRateLimiter
 	setupUseCase        port.SetupUseCase
 	authUseCase         port.AuthUseCase
@@ -67,6 +70,7 @@ func NewServer(
 		ntfyTopicPrefix:     cfg.NtfyTopicPrefix,
 		appEnv:              cfg.AppEnv,
 		cookieSecure:        cfg.CookieSecure,
+		trustedProxies:      parseTrustedProxies(cfg.TrustedProxies),
 		rateLimiter:         newIPRateLimiter(cfg.RateLimitRequests, cfg.RateLimitWindow),
 		setupUseCase:        setupUseCase,
 		authUseCase:         authUseCase,
@@ -88,14 +92,14 @@ func NewServer(
 	h = Auth(authUseCase)(h)
 	h = CSRF(s.isSecureRequest)(h)
 	h = CORS(cfg.CORSAllowedOrigins, cfg.AppEnv)(h)
-	h = SecurityHeaders(h)
+	h = SecurityHeaders(s.isSecureRequest, allowSwagger)(h)
 
 	s.handler = h
 	return s, nil
 }
 
 func (s *Server) registerRoutes(mux *http.ServeMux, allowSwagger bool) {
-	rl := rateLimit(s.rateLimiter)
+	rl := rateLimit(s.rateLimiter, s.trustedProxies)
 
 	// Health
 	mux.HandleFunc("GET /api/v1/health", s.handleHealthGet)
@@ -110,7 +114,7 @@ func (s *Server) registerRoutes(mux *http.ServeMux, allowSwagger bool) {
 
 	// Auth & Setup
 	mux.HandleFunc("GET /api/v1/auth/session", s.handleSessionGet)
-	mux.HandleFunc("POST /api/v1/setup", s.handleSetupPost)
+	mux.Handle("POST /api/v1/setup", rl(http.HandlerFunc(s.handleSetupPost)))
 	mux.Handle("POST /api/v1/auth/login", rl(http.HandlerFunc(s.handleLoginPost)))
 	mux.HandleFunc("POST /api/v1/auth/logout", s.handleLogoutPost)
 
@@ -147,7 +151,7 @@ func (s *Server) isSecureRequest(r *http.Request) bool {
 	return s.cookieSecure ||
 		isProductionEnv(s.appEnv) ||
 		r.TLS != nil ||
-		strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+		(isTrustedProxy(r.RemoteAddr, s.trustedProxies) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https"))
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

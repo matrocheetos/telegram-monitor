@@ -48,10 +48,10 @@ func (r *MatchHistoryRepository) ListUserMatchedProducts(ctx context.Context, us
 	var countArgs []any
 
 	if searchQuery != "" {
-		filter := "%" + searchQuery + "%"
+		filter := escapeLikePattern(searchQuery)
 		whereClause := `
 			WHERE m.user_id = ?
-			  AND (m.message_text LIKE ? OR COALESCE(i.term, '') LIKE ? OR COALESCE(c.title, '') LIKE ?)
+			  AND (m.message_text LIKE ? ESCAPE '\' OR COALESCE(i.term, '') LIKE ? ESCAPE '\' OR COALESCE(c.title, '') LIKE ? ESCAPE '\')
 		`
 		countQuery = `
 			SELECT COUNT(*)

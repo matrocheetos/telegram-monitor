@@ -25,6 +25,8 @@ type AuthService struct {
 	hasher            port.PasswordHasher
 	snapshotRebuilder port.SnapshotRebuilder
 	setupMu           sync.Mutex
+	dummyHashOnce     sync.Once
+	dummyHash         string
 }
 
 func NewAuthService(
@@ -82,9 +84,25 @@ func (s *AuthService) CreateInitialAdmin(ctx context.Context, username, password
 	return user, nil
 }
 
+func (s *AuthService) verifyDummyPassword(password string) {
+	s.dummyHashOnce.Do(func() {
+		if hash, err := s.hasher.HashPassword("dummy-timing-equalization-value"); err == nil {
+			s.dummyHash = hash
+		}
+	})
+	if s.dummyHash != "" {
+		_, _ = s.hasher.VerifyPassword(password, s.dummyHash)
+	}
+}
+
 func (s *AuthService) Login(ctx context.Context, username, password string) (*domain.User, string, error) {
+	if len(password) > domain.MaxPasswordLength {
+		return nil, "", domain.ErrInvalidCredentials
+	}
+
 	user, err := s.userRepo.GetUserByUsername(ctx, username)
 	if err != nil {
+		s.verifyDummyPassword(password)
 		return nil, "", domain.ErrInvalidCredentials
 	}
 

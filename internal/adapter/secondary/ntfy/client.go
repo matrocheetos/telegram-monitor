@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -113,8 +114,16 @@ type publishPayload struct {
 	Actions  []actionButton `json:"actions,omitempty"`
 }
 
+func isHTTPURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	return strings.EqualFold(u.Scheme, "http") || strings.EqualFold(u.Scheme, "https")
+}
+
 func (c *Client) resolveClickURL(telegramMessageURL, logicalTopic string) string {
-	if clean := strings.TrimSpace(telegramMessageURL); clean != "" {
+	if clean := strings.TrimSpace(telegramMessageURL); clean != "" && isHTTPURL(clean) {
 		return clean
 	}
 	return c.PublicTopicURL(logicalTopic)
@@ -147,7 +156,7 @@ func (c *Client) SendProductNotification(ctx context.Context, notif port.Product
 	bodyBuilder.WriteString(notif.Text)
 
 	var actions []actionButton
-	if offerURL := strings.TrimSpace(notif.OfferURL); offerURL != "" {
+	if offerURL := strings.TrimSpace(notif.OfferURL); offerURL != "" && isHTTPURL(offerURL) {
 		actions = append(actions, actionButton{
 			Action: "view",
 			Label:  "Abrir Link",
@@ -186,7 +195,7 @@ func (c *Client) SendCouponNotification(ctx context.Context, notif port.CouponNo
 	}
 
 	var actions []actionButton
-	if storeURL := strings.TrimSpace(notif.StoreURL); storeURL != "" {
+	if storeURL := strings.TrimSpace(notif.StoreURL); storeURL != "" && isHTTPURL(storeURL) {
 		actions = append(actions, actionButton{
 			Action: "view",
 			Label:  "Abrir Link",

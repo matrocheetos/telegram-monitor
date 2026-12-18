@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -309,6 +310,47 @@ func TestAuthService_CreateInitialAdmin_Concurrency(t *testing.T) {
 	}
 	if alreadyCompletedCount != goroutines-1 {
 		t.Fatalf("expected %d ErrSetupAlreadyCompleted errors, got %d", goroutines-1, alreadyCompletedCount)
+	}
+}
+
+type countingPasswordHasher struct {
+	mu          sync.Mutex
+	verifyCalls int
+}
+
+func (c *countingPasswordHasher) HashPassword(password string) (string, error) {
+	return "hashed:" + password, nil
+}
+
+func (c *countingPasswordHasher) VerifyPassword(password, hash string) (bool, error) {
+	c.mu.Lock()
+	c.verifyCalls++
+	c.mu.Unlock()
+	return hash == "hashed:"+password, nil
+}
+
+func TestAuthService_Login_DummyVerifyAndMaxPasswordLength(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	userRepo := &mockUserRepo{}
+	sessionRepo := newMockSessionRepo()
+	hasher := &countingPasswordHasher{}
+	svc := service.NewAuthService(userRepo, sessionRepo, hasher, nil)
+
+	if _, _, err := svc.Login(ctx, "missing_user", "somepassword123"); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Fatalf("expected ErrInvalidCredentials, got %v", err)
+	}
+	if hasher.verifyCalls != 1 {
+		t.Fatalf("expected dummy VerifyPassword call on unknown user, got %d", hasher.verifyCalls)
+	}
+
+	oversized := strings.Repeat("a", domain.MaxPasswordLength+1)
+	if _, _, err := svc.Login(ctx, "missing_user", oversized); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Fatalf("expected ErrInvalidCredentials for oversized password, got %v", err)
+	}
+	if hasher.verifyCalls != 1 {
+		t.Fatalf("expected VerifyPassword skipped for oversized password, got %d calls", hasher.verifyCalls)
 	}
 }
 

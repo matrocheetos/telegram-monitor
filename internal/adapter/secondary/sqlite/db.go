@@ -48,6 +48,16 @@ func OpenDB(ctx context.Context, dataSourceName string) (*sql.DB, error) {
 	return db, nil
 }
 
+var likeEscaper = strings.NewReplacer(
+	`\`, `\\`,
+	`%`, `\%`,
+	`_`, `\_`,
+)
+
+func escapeLikePattern(s string) string {
+	return "%" + likeEscaper.Replace(s) + "%"
+}
+
 func runMigrations(ctx context.Context, db *sql.DB) error {
 	entries, err := migrationsFS.ReadDir("migrations")
 	if err != nil {

@@ -44,6 +44,7 @@ import (
 
 const (
 	devFallbackSecretKey         = "telegram-monitor-dev-insecure-secret-key-change-in-prod"
+	composeDevFallbackSecretKey  = "default-development-secret-key-32-bytes"
 	minProductionSecretKeyLength = 32
 )
 
@@ -222,6 +223,7 @@ func run() error {
 			NtfyTopicSeparator: ntfyTopicSep,
 			NtfyTopicPrefix:    ntfyTopicPrefix,
 			CORSAllowedOrigins: os.Getenv("CORS_ALLOWED_ORIGINS"),
+			TrustedProxies:     os.Getenv("TRUSTED_PROXIES"),
 			AppEnv:             appEnv,
 			CookieSecure:       envBool("COOKIE_SECURE", false),
 		},
@@ -287,8 +289,8 @@ func resolveSecretKey(appEnv, rawKey string) (string, error) {
 	if strings.TrimSpace(rawKey) == "" {
 		return "", errors.New("APP_SECRET_KEY is required in non-local environments")
 	}
-	if rawKey == devFallbackSecretKey {
-		return "", errors.New("APP_SECRET_KEY must not use the development fallback key in non-local environments")
+	if rawKey == devFallbackSecretKey || rawKey == composeDevFallbackSecretKey {
+		return "", errors.New("APP_SECRET_KEY must not use a development fallback key in non-local environments")
 	}
 	if len(rawKey) < minProductionSecretKeyLength {
 		return "", fmt.Errorf("APP_SECRET_KEY must be at least %d bytes in non-local environments", minProductionSecretKeyLength)

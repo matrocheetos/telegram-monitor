@@ -566,4 +566,52 @@ func TestClient_ErrorHandling(t *testing.T) {
 			t.Fatalf("expected bounded drain to succeed, got %v", err)
 		}
 	})
+
+	t.Run("RejectsNonHTTPURLSchemes", func(t *testing.T) {
+		var received capturedRequestData
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewDecoder(r.Body).Decode(&received)
+			w.WriteHeader(http.StatusOK)
+		}))
+		t.Cleanup(server.Close)
+
+		client := ntfy.NewClient(ntfy.Config{BaseURL: server.URL})
+		err := client.SendProductNotification(context.Background(), port.ProductNotification{
+			Username:           "alice",
+			Text:               "offer",
+			OfferURL:           "javascript:alert(1)",
+			TelegramMessageURL: "data:text/html,boom",
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(received.Actions) != 0 {
+			t.Fatalf("expected non-http OfferURL to be omitted, got actions %+v", received.Actions)
+		}
+		wantClick := server.URL + "/promo-user-alice"
+		if received.Click != wantClick {
+			t.Fatalf("expected fallback click URL %q, got %q", wantClick, received.Click)
+		}
+
+		received = capturedRequestData{}
+		err = client.SendCouponNotification(context.Background(), port.CouponNotification{
+			Code:               "TEST10",
+			StoreName:          "Store",
+			StoreURL:           "file:///etc/passwd",
+			TelegramMessageURL: "javascript:void(0)",
+			Text:               "coupon",
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		for _, act := range received.Actions {
+			if act.Action == "view" {
+				t.Fatalf("expected non-http StoreURL view action to be omitted, got %+v", received.Actions)
+			}
+		}
+		wantCouponClick := server.URL + "/promo-cupom"
+		if received.Click != wantCouponClick {
+			t.Fatalf("expected fallback coupon click URL %q, got %q", wantCouponClick, received.Click)
+		}
+	})
 }

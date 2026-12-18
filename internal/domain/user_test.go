@@ -2,6 +2,7 @@ package domain_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/matrocheetos/telegram-monitor/internal/domain"
@@ -48,6 +49,7 @@ func TestValidatePassword(t *testing.T) {
 		{name: "valid 8 chars", password: "password", wantErr: false},
 		{name: "valid long password", password: "super-secret-password-1234", wantErr: false},
 		{name: "too short 7 chars", password: "1234567", wantErr: true},
+		{name: "too long over max", password: strings.Repeat("a", domain.MaxPasswordLength+1), wantErr: true},
 		{name: "empty password", password: "", wantErr: true},
 	}
 

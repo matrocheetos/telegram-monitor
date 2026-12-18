@@ -19,6 +19,12 @@ var (
 	ErrIncompatibleHash  = errors.New("crypto: incompatible argon2id hash")
 )
 
+const (
+	maxArgon2Memory  uint32 = 256 * 1024
+	maxArgon2Time    uint32 = 10
+	maxArgon2Threads uint8  = 16
+)
+
 type Argon2idHasher struct {
 	time    uint32
 	memory  uint32
@@ -77,6 +83,9 @@ func (h *Argon2idHasher) VerifyPassword(password, encodedHash string) (bool, err
 		return false, ErrInvalidHashFormat
 	}
 	if memory == 0 || iterTime == 0 || threads == 0 {
+		return false, ErrInvalidHashFormat
+	}
+	if memory > maxArgon2Memory || iterTime > maxArgon2Time || threads > maxArgon2Threads {
 		return false, ErrInvalidHashFormat
 	}
 

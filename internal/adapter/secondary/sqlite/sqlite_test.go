@@ -1392,4 +1392,62 @@ func TestInterestRepository_UpdateInterest(t *testing.T) {
 	}
 }
 
+func TestLikeWildcardsEscaped(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := newTestDB(t)
+
+	userRepo := sqlite.NewUserRepository(db)
+	matchRepo := sqlite.NewMatchHistoryRepository(db)
+	couponRepo := sqlite.NewCouponRepository(db)
+
+	user := &domain.User{
+		Username:     "searchuser",
+		PasswordHash: "$argon2id$dummy", // #nosec G101 -- test dummy hash
+		Role:         domain.RoleUser,
+		NtfyTopic:    "promo/user/searchuser",
+	}
+	if err := userRepo.CreateUser(ctx, user); err != nil {
+		t.Fatalf("CreateUser failed: %v", err)
+	}
+
+	if err := matchRepo.RecordProductMatch(ctx, user.ID, nil, -1001, nil, "Switch OLED normal"); err != nil {
+		t.Fatalf("RecordProductMatch 1 failed: %v", err)
+	}
+	if err := matchRepo.RecordProductMatch(ctx, user.ID, nil, -1001, nil, "Oferta 100%_off"); err != nil {
+		t.Fatalf("RecordProductMatch 2 failed: %v", err)
+	}
+
+	products, total, err := matchRepo.ListUserMatchedProducts(ctx, user.ID, "100%_off", 10, 0)
+	if err != nil {
+		t.Fatalf("ListUserMatchedProducts failed: %v", err)
+	}
+	if total != 1 || len(products) != 1 || products[0].MessageText != "Oferta 100%_off" {
+		t.Fatalf("expected only literal wildcard match for product, got total=%d items=%+v", total, products)
+	}
+
+	productsAll, totalAll, err := matchRepo.ListUserMatchedProducts(ctx, user.ID, "%", 10, 0)
+	if err != nil {
+		t.Fatalf("ListUserMatchedProducts percent failed: %v", err)
+	}
+	if totalAll != 1 || len(productsAll) != 1 {
+		t.Fatalf("expected only 1 product containing literal %%, got total=%d", totalAll)
+	}
+
+	if err := couponRepo.RecordCoupon(ctx, "SAVE10", "Amazon", "https://amazon.com.br", -1001, "10% desconto"); err != nil {
+		t.Fatalf("RecordCoupon 1 failed: %v", err)
+	}
+	if err := couponRepo.RecordCoupon(ctx, "SAVE20", "Shopee", "https://shopee.com.br", -1001, "Sem simbolo"); err != nil {
+		t.Fatalf("RecordCoupon 2 failed: %v", err)
+	}
+
+	coupons, couponTotal, err := couponRepo.ListExtractedCoupons(ctx, "%", 10, 0)
+	if err != nil {
+		t.Fatalf("ListExtractedCoupons failed: %v", err)
+	}
+	if couponTotal != 1 || len(coupons) != 1 || coupons[0].Code != "SAVE10" {
+		t.Fatalf("expected only literal %% coupon match, got total=%d items=%+v", couponTotal, coupons)
+	}
+}
+
 
