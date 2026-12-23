@@ -85,6 +85,10 @@ func SecurityHeaders(isSecure func(*http.Request) bool, allowSwagger bool) func(
 			if !allowSwagger || !isSwaggerPath(cleanPath) {
 				w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
 			}
+			if strings.HasPrefix(cleanPath, "/api/") {
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("Pragma", "no-cache")
+			}
 
 			if isSecure != nil && isSecure(r) {
 				w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
@@ -95,7 +99,7 @@ func SecurityHeaders(isSecure func(*http.Request) bool, allowSwagger bool) func(
 	}
 }
 
-func CORS(allowedOriginsConfig, appEnv string) func(http.Handler) http.Handler {
+func parseAllowedOrigins(allowedOriginsConfig, appEnv string) map[string]struct{} {
 	allowedSet := make(map[string]struct{})
 	trimmedCfg := strings.TrimSpace(allowedOriginsConfig)
 	if trimmedCfg == "" {
@@ -111,6 +115,11 @@ func CORS(allowedOriginsConfig, appEnv string) func(http.Handler) http.Handler {
 			}
 		}
 	}
+	return allowedSet
+}
+
+func CORS(allowedOriginsConfig, appEnv string) func(http.Handler) http.Handler {
+	allowedSet := parseAllowedOrigins(allowedOriginsConfig, appEnv)
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -134,6 +143,20 @@ func CORS(allowedOriginsConfig, appEnv string) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func CrossOrigin(allowedOriginsConfig, appEnv string) func(http.Handler) http.Handler {
+	allowedSet := parseAllowedOrigins(allowedOriginsConfig, appEnv)
+	cop := http.NewCrossOriginProtection()
+	for origin := range allowedSet {
+		if err := cop.AddTrustedOrigin(origin); err != nil {
+			slog.Warn("ignoring invalid trusted origin for cross-origin protection", "origin", origin, "error", err)
+		}
+	}
+	cop.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		writeErrorJSON(w, http.StatusForbidden, "cross_origin_forbidden", "cross-origin request rejected")
+	}))
+	return cop.Handler
 }
 
 func CSRF(isSecure func(*http.Request) bool) func(http.Handler) http.Handler {

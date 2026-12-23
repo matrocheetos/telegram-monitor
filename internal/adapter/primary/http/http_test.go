@@ -2015,4 +2015,73 @@ func TestSecurityHardening(t *testing.T) {
 			t.Fatalf("expected 429 on second setup attempt, got %d", rec2.Code)
 		}
 	})
+
+	t.Run("api responses include Cache-Control no-store and Pragma no-cache", func(t *testing.T) {
+		fix := setupFixture(t, false, false)
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/auth/session", nil)
+		rec := httptest.NewRecorder()
+		fix.server.ServeHTTP(rec, req)
+
+		if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+			t.Fatalf("expected Cache-Control: no-store, got %q", got)
+		}
+		if got := rec.Header().Get("Pragma"); got != "no-cache" {
+			t.Fatalf("expected Pragma: no-cache, got %q", got)
+		}
+	})
+
+	t.Run("cross-origin protection blocks cross-site mutating requests with JSON 403 and allows trusted origins", func(t *testing.T) {
+		fix := setupFixture(t, false, false)
+		srv, err := adapterHTTP.NewServer(
+			adapterHTTP.Config{
+				CORSAllowedOrigins: "https://app.example.com",
+				AppEnv:             "production",
+			},
+			fix.setupUC, fix.authUC, fix.userAdminUC, fix.tgAuthUC, fix.channelUC, fix.interestUC, fix.offerUC,
+		)
+		if err != nil {
+			t.Fatalf("failed to create server: %v", err)
+		}
+
+		// Untrusted cross-site POST rejected with JSON 403
+		blockedReq := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/login", map[string]string{
+			"username": "admin",
+			"password": "wrongpassword",
+		}, nil, "csrf")
+		blockedReq.Header.Set("Sec-Fetch-Site", "cross-site")
+		blockedReq.Header.Set("Origin", "https://evil.example.com")
+		blockedRec := httptest.NewRecorder()
+		srv.ServeHTTP(blockedRec, blockedReq)
+		if blockedRec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 for cross-site request, got %d: %s", blockedRec.Code, blockedRec.Body.String())
+		}
+		if !strings.Contains(blockedRec.Body.String(), "cross_origin_forbidden") {
+			t.Fatalf("expected cross_origin_forbidden error code, got %s", blockedRec.Body.String())
+		}
+
+		// Trusted origin POST passes CrossOriginProtection (reaches login handler -> 401 for wrong password)
+		allowedReq := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/login", map[string]string{
+			"username": "admin",
+			"password": "wrongpassword",
+		}, nil, "csrf")
+		allowedReq.Header.Set("Sec-Fetch-Site", "cross-site")
+		allowedReq.Header.Set("Origin", "https://app.example.com")
+		allowedRec := httptest.NewRecorder()
+		srv.ServeHTTP(allowedRec, allowedReq)
+		if allowedRec.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for trusted origin reaching login handler, got %d: %s", allowedRec.Code, allowedRec.Body.String())
+		}
+
+		// Same-origin POST passes CrossOriginProtection
+		sameOriginReq := newJSONRequest(ctx, http.MethodPost, "/api/v1/auth/login", map[string]string{
+			"username": "admin",
+			"password": "wrongpassword",
+		}, nil, "csrf")
+		sameOriginReq.Header.Set("Sec-Fetch-Site", "same-origin")
+		sameOriginRec := httptest.NewRecorder()
+		srv.ServeHTTP(sameOriginRec, sameOriginReq)
+		if sameOriginRec.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401 for same-origin request reaching login handler, got %d: %s", sameOriginRec.Code, sameOriginRec.Body.String())
+		}
+	})
 }

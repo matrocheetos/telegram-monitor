@@ -22,7 +22,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build \
 # Final Minimal Stage
 FROM alpine:3.21
 
-RUN apk add --no-cache ca-certificates tzdata su-exec \
+RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -g 1000 -S appuser \
     && adduser -u 1000 -S -G appuser -s /bin/sh appuser \
     && mkdir -p /app/data \
@@ -34,10 +34,15 @@ RUN chmod +x /entrypoint.sh
 
 WORKDIR /app
 
+USER appuser
+
 EXPOSE 8080
 
 ENV DB_PATH=/app/data/telegram-monitor.db \
     HTTP_PORT=8080 \
     GOMEMLIMIT=128MiB
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -qO- "http://127.0.0.1:${HTTP_PORT:-8080}/api/v1/health" >/dev/null || exit 1
 
 ENTRYPOINT ["/entrypoint.sh"]

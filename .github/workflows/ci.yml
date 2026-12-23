@@ -57,3 +57,22 @@ jobs:
         with:
           version: latest
           args: --timeout 5m
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+
+      - name: Run gosec (SAST and taint analysis)
+        run: go tool gosec -track-suppressions -nosec-require-justification ./...
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

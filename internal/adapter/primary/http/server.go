@@ -85,12 +85,13 @@ func NewServer(
 	mux := http.NewServeMux()
 	s.registerRoutes(mux, allowSwagger)
 
-	// Incoming request order: SecurityHeaders -> CORS -> CSRF -> Auth -> FirstBoot -> RBAC -> mux
+	// Incoming request order: SecurityHeaders -> CORS -> CrossOrigin -> CSRF -> Auth -> FirstBoot -> RBAC -> mux
 	var h http.Handler = mux
 	h = RBAC(allowSwagger)(h)
 	h = FirstBoot(setupUseCase, allowSwagger)(h)
 	h = Auth(authUseCase)(h)
 	h = CSRF(s.isSecureRequest)(h)
+	h = CrossOrigin(cfg.CORSAllowedOrigins, cfg.AppEnv)(h)
 	h = CORS(cfg.CORSAllowedOrigins, cfg.AppEnv)(h)
 	h = SecurityHeaders(s.isSecureRequest, allowSwagger)(h)
 
